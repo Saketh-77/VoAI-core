@@ -7,6 +7,7 @@ import { loadReplyText, renderSegments } from './templates.js';
 import { evaluate, isMedicalAdvice } from './safety.js';
 import { classify } from './expiry.js';
 import { blankView } from './contract.js';
+import { play, stop } from './haptics.js';
 import { emptyReading } from './label.js';
 import { createAgentClient } from './agent-client.js';
 import { createLabelSession } from './label-session.js';
@@ -14,7 +15,7 @@ import { createOffers } from './offers.js';
 import { createRiskCheck } from './risk-check.js';
 import { createTaskFlows } from './task-flows.js';
 import { createShelfAnswers } from './shelf-answers.js';
-import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, approxFrom, composeMedicine, saidTaken } from './answers.js';
+import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, approxFrom, composeMedicine, saidTaken, expiryMissing } from './answers.js';
 
 const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 const MEMORY_SIZE = 20;
@@ -23,6 +24,9 @@ const OWN_CAMERA = ['2', '5', '5b', '5c']; // these already show the camera and 
 
 const DIALOG_SIZE = 12; // turns of the conversation the agent sees when deciding
 const CLOUD_HISTORY = 4; // cloud questions and answers kept per task
+const AFTER_SPEECH_MS = 150; // silence between a sentence and the cue that follows it
+// The cue for each request made while counting; the others have none.
+const COUNT_HAPTIC = { count_clear_side: 'turn_over', show_print: 'turn_over', one_strip: 'several' };
 // Not reworded: a countdown timed to the camera, and replies that are already someone's own words.
 
 // What to ask for when no count was found, by why (pill-count-flow). Each says what can help; with no why the
@@ -88,9 +92,17 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     // Cut off before it was heard: the notice goes in front of the next answer instead.
     return notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
   };
+  // A cue and its silence, then the sentence. Not said if the user spoke during the cue.
+  const sayCued = async (text, cue, turn = state.turn) => {
+    if (cue && ports.haptic) {
+      await play(ports, cue);
+      if (stale(turn)) return 'cancelled';
+    }
+    return sayText(text);
+  };
   const agentOn = () => Boolean(ports.agent) && state.agentDownTurn !== state.turn;
 
-  const hub = { ports, state, stale, today, show, update, remember, sayText, agentOn };
+  const hub = { ports, state, stale, today, show, update, remember, sayText, sayCued, agentOn };
   Object.assign(hub, createAgentClient(hub), createLabelSession(hub), createOffers(hub), createRiskCheck(hub), createTaskFlows(hub), createShelfAnswers(hub));
   const { askRisk, capture, countInBackground, countOnce, decide, labelNow, newStrip, noteTold, offerNext, prompt, readAll, readWithBudget, readyOffer, remembered, rememberedCount, repeatRisk, resumeTask, retry, sayUnseen, shelfQuestion, speak, takePhoto, words } = hub;
 
@@ -115,19 +127,25 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     state.followUp = ['scene', 'general'].includes(draft.intent) ? draft.intent : null;
     const earlier = state.risk;
     const tone = emergency ? 'emergency' : verdict.expired === true ? 'warn' : 'ok';
+    // Nothing is added to an emergency or an "I feel unwell" answer: no cue, and no older check.
+    const urgent = ['emergency', 'unwell'].includes(draft.aspect);
+    const cue = urgent ? null : verdict.expired === true ? 'expired' : expiryMissing(label, segments) ? 'caution' : null;
     show({
       screen: tone === 'ok' ? '3' : '4', tone, asked, spoken: text, dial: emergency ? '108' : null,
       tiles: draft.medicine && label ? tilesFor(label, today(), state.lang, count ?? rememberedCount(label)) : null,
     });
     if (verdict.requiresConfirmation) {
       // A new dosage or expiry answer starts its own check and drops the older one.
-      state.risk = { text: renderSegments(verdict.plan.segments, state.lang), view: { ...state.view }, name: label?.name ?? null, asked: false, reasked: false };
+      state.risk = { text: renderSegments(verdict.plan.segments, state.lang), view: { ...state.view }, name: label?.name ?? null, asked: false, reasked: false, cue };
     }
     if (offer) state.offer = { aspect: offer, friendly: true }; // so a "yes" to the offer is understood
-    const result = await sayText(text);
+    const result = await sayCued(text, cue, turn);
+    if (result === 'end' && !urgent && count >= 1 && count <= 10 && ports.haptic && !stale(turn)) {
+      await ports.sleep(AFTER_SPEECH_MS);
+      if (!stale(turn)) await play(ports, 'count', count);
+    }
     if (stale(turn) || result === 'cancelled' || !state.risk) return { offered: Boolean(offer) };
-    // Nothing is added to an emergency or an "I feel unwell" answer; an older check waits for the next one.
-    const urgent = ['emergency', 'unwell'].includes(draft.aspect);
+    // An older check waits for the answer after an urgent one.
     if (verdict.requiresConfirmation) await askRisk(turn);
     else if (urgent) return;
     else if (state.risk === earlier && !earlier.reasked) {
@@ -223,7 +241,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       const request = several ? { cue: 'one_strip', segments: [seg('count.one_strip')] }
         : needTotal ? { cue: 'show_print', segments: [seg('count.need_total', { empty: result.empty })] }
           : COUNT_REQUEST_FOR[result?.problem]?.() ?? COUNT_REQUEST_FOR[result?.why]?.() ?? { cue: 'show_strip', segments: [seg('count.show_strip')] };
-      await prompt(request.segments, { screen: '5', tone: 'blur', asked: ctx.asked, cue: request.cue });
+      await prompt(request.segments, { screen: '5', tone: 'blur', asked: ctx.asked, cue: request.cue }, COUNT_HAPTIC[request.cue]);
       if (stale(turn)) return;
       await ports.sleep(MOVE_WAIT_MS);
       if (stale(turn)) return;
@@ -266,8 +284,8 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       ...(isExpired ? { screen: '4', tone: state.view.tone === 'emergency' ? 'emergency' : 'warn' } : {}),
     });
     if (!isExpired) return sayText(text);
-    state.risk = { text, view: { ...state.view }, name: label.name, asked: false, reasked: false };
-    if (await sayText(text) !== 'cancelled' && !stale(turn)) await askRisk(turn);
+    state.risk = { text, view: { ...state.view }, name: label.name, asked: false, reasked: false, cue: 'expired' };
+    if (await sayCued(text, 'expired', turn) !== 'cancelled' && !stale(turn)) await askRisk(turn);
   }
 
   async function safety(intent, turn, ctx) {
@@ -352,7 +370,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       if (isExpired) return deliver({ intent: 'identify', aspect: 'all', medicine: true, segments }, label, turn, { asked: base.asked });
       state.offer = aspect ? { aspect } : null;
       const verdict = evaluate({ intent: 'identify', aspect: 'all', medicine: Boolean(label.name), segments }, label, today());
-      return prompt(verdict.plan.segments, { ...base, step: 3, tiles: label.name ? tilesFor(label, today(), state.lang) : null });
+      return prompt(verdict.plan.segments, { ...base, step: 3, tiles: label.name ? tilesFor(label, today(), state.lang) : null }, expiryMissing(label, segments) ? 'caution' : null);
     }
     state.offer = null;
     return prompt([seg('unclear.again')], { ...base, step: 3 });
@@ -406,7 +424,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       if (task) return resumeTask(turn);
       if (again) return again(turn); // paused while reading: read again and answer the same question
       show({ ...view, risk: false }, { remember: false });
-      await sayText(view.spoken);
+      await sayCued(view.spoken, view.tone === 'warn' ? 'expired' : null, turn);
       if (!stale(turn) && state.risk) await askRisk(turn);
       return;
     }
@@ -459,6 +477,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
 
     const turn = (state.turn += 1);
     ports.stopSpeaking();
+    stop(ports);
     state.cancelTimer?.();
     state.cancelTimer = null;
     if (name) return command(name, turn);

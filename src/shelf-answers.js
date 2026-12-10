@@ -35,7 +35,7 @@ export function createShelfAnswers(hub) {
     const about = seg('shelf.about', { name: label.name });
     if (intent.aspect === 'count') {
       const segments = [about, typeof entry.count === 'number' ? seg('count.visible', { n: entry.count }) : seg('shelf.no_count', { name: label.name })];
-      return hub.deliver({ intent: 'identify', aspect: 'count', medicine: true, shelf: true, segments }, label, turn, ctx);
+      return hub.deliver({ intent: 'identify', aspect: 'count', medicine: true, shelf: true, segments }, label, turn, { ...ctx, count: entry.count ?? null });
     }
     const draft = composeMedicine({ ...intent, detail: ctx.detail ?? ctx.text }, label, today());
     return hub.deliver({ ...draft, shelf: true, segments: [about, ...draft.segments] }, label, turn, ctx);

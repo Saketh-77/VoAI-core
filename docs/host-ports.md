@@ -18,6 +18,8 @@ assistant.view();                   // the current View
 | `countTablets` | nothing. Set it to `null` if the app cannot count | promise of `{ count, empty, emptyKnown?, strips, why, approx?, problem? }`, from `countFrames` |
 | `say` | `text, lang, onStart` (call `onStart` when sound begins) | promise of `'end'`, `'cancelled'` or `'unspoken'` |
 | `stopSpeaking` | nothing | |
+| `haptic` | a cue name, and `{ count }` for `count` (optional) | nothing, or a promise the core does not wait for |
+| `stopHaptics` | nothing (optional) | |
 | `setSpeechLanguage` | a language code such as `te` (optional) | |
 | `agent` | `null`, or `{ decide, word, label? }`, each taking the request of `POST /api/agent` without `mode` | promise of the reply, or `null` |
 | `cloud` | `{ task, lang, text, image, history }`; when `image` is true the host adds a photo | promise of `{ text }` or `{ error }` |
@@ -33,6 +35,21 @@ assistant.view();                   // the current View
 | `using` | the name of the service-backed step being used, for `createKeyBanner` | |
 
 `src/testing.js` has a stand-in for all of these (`setup()`), for tests and for building screens without a camera or a server.
+
+## Vibration cues
+
+Leave `haptic` out on a device that cannot vibrate: words and screens are the same.
+
+`patternOf(name, count)` gives `{ pulses: [{ ms, pauseMs, strength }], everyMs?, forMs? }`; `strength` is 0 to 1.
+
+| Fired by | Cues |
+|---|---|
+| the core, through `haptic` | `expired`, `caution`, `turn_over`, `move`, `distance`, `several`, `stuck`, `count` |
+| the app, from its sensors and microphone | `listening_on`, `listening_off`, `tilted`, `centred`, `captured`, `working` |
+
+- Play a cue from the core once. `everyMs` and `forMs` are for the cues the app keeps going itself.
+- The core waits for the pattern to end before it speaks. The silence before opening the microphone is the app's.
+- Do not let the motor and the speaker run together for the app's own cues.
 
 ## Data
 

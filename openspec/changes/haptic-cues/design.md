@@ -9,19 +9,19 @@ The core has no haptic functions. It already decides most of what a cue would ma
 `core: HAPTICS = {name: pattern} ; ports.haptic(name, options), ports.stopHaptics()`
 Both phone apps then vibrate alike. How a pattern is played stays with each app.
 
-### D2. A pattern is plain data (Proposed)
+### D2. A pattern is plain data (Agreed)
 `pattern = { pulses: [{ ms, pauseMs, strength 0..1 }], everyMs?, forMs? }`
 It crosses into Swift or Kotlin without translation, and each maps it to its own engine.
 
-### D3. The core fires answer and instruction cues; the app fires sensor and microphone cues (Proposed)
+### D3. The core fires answer and instruction cues; the app fires sensor and microphone cues (Agreed)
 `core: expired, caution, turn_over, move, distance, several, stuck, count ; app: listening_on, listening_off, tilted, centred, captured, working`
 Tilt and centring change many times a second and the core has no sensor.
 
-### D4. The core keeps cues apart from its own speech (Proposed)
+### D4. The core keeps cues apart from its own speech (Agreed)
 `haptic(c); sleep(length(c) + gap); say(text) ; await say == 'end' -> sleep(150); haptic(c)`
 The core already has `sleep`. The 120 ms before opening the microphone is the app's, since only the app opens it.
 
-### D5. No cue before help (Proposed)
+### D5. No cue before help (Agreed)
 `urgent -> say(text) first`
 An emergency instruction is never delayed for a vibration, even when the medicine is also expired.
 
@@ -62,7 +62,9 @@ Durations and pauses in ms:
 | `expired` | 90, pause 70, 90, pause 70, 120; full strength | core |
 | `count` | 40 per pill, 250 apart, 1 to 10 | core |
 
-The source gives no lengths for `several` and `caution`; those two are proposals.
+The source gives no lengths for `several` and `caution`; those two are proposals. Strength is 1 for `expired`, 0.3 for `working` and 0.7 otherwise; rising and falling are two touching pulses of 0.4 and 1. These need tuning on real phones.
+
+A sentence carries one cue. A request to move the strip carries the movement cue, even though it also says the date is not found; `caution` marks the answer that concludes it.
 
 ## Tool schemas
 None.
@@ -71,7 +73,7 @@ None.
 None. The model neither chooses nor sees cues.
 
 ## Open decisions
-- Whether the repeating `move` and `distance` cues should stop when their sentence starts, or after a fixed time. Proposed: they play once, as the core cannot see the strip between readings.
+- None. `move` and `distance` play once, before their sentence, as the core cannot see the strip between readings.
 
 ## Risks
 - Patterns this close in length may feel alike on some phones. They need trying with blind users.

@@ -3,6 +3,7 @@ export { createAssistant } from './assistant.js';
 export { createKeyBanner } from './keybanner.js';
 export { render, renderSegments, formatDate, loadReplyText } from './templates.js';
 export { blankView, checkView, SCREENS } from './contract.js';
+export { HAPTICS, patternOf, lengthOf } from './haptics.js';
 export { isEcho } from './echo.js';
 export { LANGUAGES, REGISTRY } from './language.js';
 export { todayFrom } from './expiry.js';
