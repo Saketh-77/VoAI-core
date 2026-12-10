@@ -47,4 +47,4 @@ npm ci
 npm test
 ```
 
-To release: raise `version` in `package.json`, merge, then push the tag `vX.Y.Z`.
+A merge to `main` that changes `src/`, `strings.json`, `build.js` or `package.json` publishes a release. It gets the next patch version, or the `version` in `package.json` if you raised that higher.
