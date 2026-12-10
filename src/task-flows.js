@@ -9,6 +9,9 @@ const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 const MAX_ATTEMPTS = 3;
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
 
+// The cue for a request to move the medicine. Camera fixes (hold still, wipe the lens) have none.
+const moveHaptic = (action) => (DIRECTIONS.includes(action) ? 'move' : ['closer', 'farther'].includes(action) ? 'distance' : 'turn_over');
+
 export function createTaskFlows(hub) {
   const { ports, state, stale, today, show, update, sayText } = hub;
 
@@ -35,7 +38,7 @@ export function createTaskFlows(hub) {
     state.task = null;
     const known = state.label?.reading;
     const final = known?.name && !known.expiry ? seg('retry.no_expiry', { name: known.name }) : seg('retry.final');
-    await hub.prompt([final], { screen: '5b', tone: 'blur', asked: task.ctx.asked, attempt: MAX_ATTEMPTS, attempts: MAX_ATTEMPTS, final: true });
+    await hub.prompt([final], { screen: '5b', tone: 'blur', asked: task.ctx.asked, attempt: MAX_ATTEMPTS, attempts: MAX_ATTEMPTS, final: true }, final.id === 'retry.no_expiry' ? 'caution' : 'stuck');
     if (!stale(turn)) show({ screen: '1' }, { remember: false });
   }
 
@@ -65,10 +68,11 @@ export function createTaskFlows(hub) {
         const { segments, readable } = instruction(cue, read.reading);
         task.last = {
           segments,
+          haptic: moveHaptic(cue.action),
           patch: { screen: task.attempt === 1 ? '5' : '5b', tone: 'blur', asked: task.ctx.asked, readable, cue: cue.action, attempt: task.attempt, direction: DIRECTIONS.includes(cue.action) ? cue.action : null, attempts, tiles },
         };
       }
-      await hub.prompt(task.last.segments, task.last.patch);
+      await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
       if (stale(turn)) return;
       await ports.sleep(MOVE_WAIT_MS);
     }
@@ -98,7 +102,7 @@ export function createTaskFlows(hub) {
   async function resumeTask(turn) {
     const task = state.task;
     if (task.last) {
-      await hub.prompt(task.last.segments, task.last.patch);
+      await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
       if (stale(turn)) return;
       await ports.sleep(MOVE_WAIT_MS);
     }

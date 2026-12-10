@@ -11,6 +11,8 @@ import { LANGUAGES } from './language.js';
 
 export const seg = (id, slots = {}) => ({ id, slots });
 export const complete = (label, today) => Boolean(label.name && label.expiry) || classify(label.expiry, today) === 'expired';
+// The name is read but the expiry date cannot be, and the sentences say so.
+export const expiryMissing = (label, segments) => Boolean(label?.name && !label.expiry) && segments.some((s) => ['unreadable.expiry', 'retry.no_expiry'].includes(s.id));
 export const partlyRead = (label) => Boolean(label.name || label.expiry);
 export const memorable = (intent) => intent.name === 'dose' || (intent.name === 'identify' && ['all', 'expiry', 'composition', 'describe', 'detail'].includes(intent.aspect));
 export const DOSAGE_LABEL = /^\s*dos(e|age)\b/i;

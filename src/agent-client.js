@@ -10,7 +10,7 @@ const WORD_HISTORY = 4; // and when wording a reply: the draft carries the facts
 const PLAIN = new Set(['photo.countdown', 'cloud.text', 'settings.sample', 'torch.unavailable', 'look.still']);
 
 export function createAgentClient(hub) {
-  const { ports, state, show, sayText, agentOn } = hub;
+  const { ports, state, show, sayText, sayCued, agentOn } = hub;
 
   // What is said, in the model's words when the agent is available. The rules' draft is kept when the model
   // cannot be reached or changes a fact. Dosage and safety answers, and sentences that are only safety
@@ -32,10 +32,11 @@ export function createAgentClient(hub) {
   const speak = async (segments, onStart) => sayText(await words(segments), onStart);
 
 
-  async function prompt(segments, patch) {
+  async function prompt(segments, patch, cue) {
+    const { turn } = state;
     const text = await words(segments);
     show({ ...patch, spoken: text });
-    return sayText(text);
+    return sayCued(text, cue, turn);
   }
 
 

@@ -5,7 +5,7 @@ import { seg } from './answers.js';
 const RISK_WAIT_MS = 8000; // silence after the risk question
 
 export function createRiskCheck(hub) {
-  const { ports, state, stale, show, update, sayText } = hub;
+  const { ports, state, stale, show, update, sayCued } = hub;
 
   // ---------- risk check ----------
   async function askRisk(turn, id = 'risk.question') {
@@ -28,7 +28,7 @@ export function createRiskCheck(hub) {
     if (!risk) return;
     state.risk = null;
     show({ ...risk.view, risk: false }, { remember: false });
-    await sayText(risk.text);
+    await sayCued(risk.text, risk.cue);
   }
 
 

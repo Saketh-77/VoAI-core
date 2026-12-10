@@ -20,12 +20,14 @@ export const expired = (over = {}) => reading({ expiry: { year: 2026, month: 8, 
 export const noExpiry = (over = {}) => reading({ expiry: null, ...over });
 
 // agent: { decide(request), word(request) } fakes Sarvam's model; word defaults to saying the draft as it is.
-export function setup({ readings = [reading()], counts = null, cloud = null, cloudState, today = { year: 2026, month: 11, day: 28 }, dial = true, agent = null } = {}) {
+export function setup({ readings = [reading()], counts = null, cloud = null, cloudState, today = { year: 2026, month: 11, day: 28 }, dial = true, agent = null, haptics = false } = {}) {
   let clock = 0;
   const said = [];
   const views = [];
   const timers = new Set();
   const dialled = [];
+  const cues = []; // every vibration asked for, when the host has a motor
+  let stops = 0; // how often vibration was stopped
   const cloudCalls = [];
   const screensAtRead = [];
   let reading_ = null; // runs once, in the middle of the next camera read
@@ -82,9 +84,14 @@ export function setup({ readings = [reading()], counts = null, cloud = null, clo
       ...(agent.label ? { label: async (request) => { agentRequests.push({ mode: 'label', ...request }); return agent.label(request); } } : {}),
     } : null,
   };
+  if (haptics) {
+    ports.haptic = (name, options) => { cues.push({ name, count: options?.count, at: clock }); };
+    ports.stopHaptics = () => { stops += 1; };
+  }
   const assistant = createAssistant(ports);
   return {
-    assistant, logs, said, views, dialled, cloudCalls, speechLanguages, screensAtRead, agentRequests, used,
+    assistant, logs, said, views, dialled, cloudCalls, speechLanguages, screensAtRead, agentRequests, used, ports, cues,
+    stops: () => stops,
     duringNextRead: (act) => { reading_ = act; },
     captures: () => captures,
     captureOptions,

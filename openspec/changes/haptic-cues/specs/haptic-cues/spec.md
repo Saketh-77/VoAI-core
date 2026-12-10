@@ -28,7 +28,7 @@ The core SHALL ask the app to play the cue that belongs to what it is saying: ex
 - **THEN** the expired cue is asked for before the warning is spoken
 
 #### Scenario: Expiry missing
-- **WHEN** the name is read but the expiry date cannot be
+- **WHEN** an answer concludes that the name is read but the expiry date cannot be, with no further request to move the strip
 - **THEN** the caution cue is asked for before that is said
 
 #### Scenario: Move instruction
@@ -36,7 +36,7 @@ The core SHALL ask the app to play the cue that belongs to what it is saying: ex
 - **THEN** the matching cue is asked for with the instruction
 
 #### Scenario: Giving up
-- **WHEN** the last attempt fails
+- **WHEN** the last attempt fails and the answer is not the missing expiry date
 - **THEN** the stuck cue is asked for
 
 #### Scenario: Count
