@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isEcho } from '../js/core/echo.js';
+import { isEcho } from '../src/echo.js';
 
 test('the app hearing its own voice is ignored, a real reply is not', () => {
   const speaking = 'Warning: this has expired. Please do not take it.';

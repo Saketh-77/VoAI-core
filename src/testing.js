@@ -1,5 +1,6 @@
-import { createAssistant } from '../js/core/assistant.js';
-import { labelIdOf } from '../js/core/label.js';
+// A stand-in host: every function the core needs, with no camera, speaker or network.
+import { createAssistant } from './assistant.js';
+import { labelIdOf } from './label.js';
 
 export const GOOD_QUALITY = { sharpness: 300, contrast: 60, brightness: 120, motion: 2 };
 const box = (x, y, w, h) => ({ x, y, w, h });

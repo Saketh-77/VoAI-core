@@ -1,9 +1,9 @@
 // Composition, generic (chemical) name, maker and a plain description. Varied local data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractFields, mergeReading } from '../js/core/label.js';
-import { route } from '../js/core/intent.js';
-import { setup, reading, expired } from './helpers.js';
+import { extractFields, mergeReading } from '../src/label.js';
+import { route } from '../src/intent.js';
+import { setup, reading, expired } from '../src/testing.js';
 
 let y = 0;
 const line = (text, size = 30) => ({ text, score: 0.95, size, box: { x: 100, y: (y += 60), w: text.length * 15, h: size } });

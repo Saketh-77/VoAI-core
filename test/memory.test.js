@@ -1,8 +1,8 @@
 // The strip is read once, gathered across reads, and follow-up questions are answered from memory.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, noExpiry } from './helpers.js';
-import { mergeReading } from '../js/core/label.js';
+import { setup, reading, noExpiry } from '../src/testing.js';
+import { mergeReading } from '../src/label.js';
 
 const WARNING = 'Warning: this has expired. Please do not take it.';
 const at = (year, month, day = null) => reading({ expiry: { year, month, day } });

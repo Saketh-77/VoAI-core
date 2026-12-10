@@ -3,8 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { extractFields, toRows } from '../js/core/label.js';
-import { readCloud, readWith } from '../js/io/vision.js';
+import { extractFields, toRows } from '../src/label.js';
+import { readCloud, readWith } from '../src/reading.js';
 
 const PAGE = JSON.parse(readFileSync(new URL('./fixtures/vision_page.json', import.meta.url), 'utf8'));
 const copy = (page) => JSON.parse(JSON.stringify(page));

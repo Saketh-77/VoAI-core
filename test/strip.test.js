@@ -2,7 +2,7 @@
 // and the first answer about the new one says so (session-memory, "Label gathered across reads").
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired } from './helpers.js';
+import { setup, reading, expired } from '../src/testing.js';
 
 const DIFFERENT = 'This is a different strip.';
 const crocin = (over = {}) => reading({ name: 'Crocin', ...over });

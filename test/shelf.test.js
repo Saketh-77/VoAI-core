@@ -2,7 +2,7 @@
 // camera, through the same safety rules (session-memory, "Medicines shown earlier").
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired } from './helpers.js';
+import { setup, reading, expired } from '../src/testing.js';
 
 const spasmonil = reading({ name: 'Spasmonil', expiry: { year: 2027, month: 11, day: null }, manufactured: { year: 2024, month: 12, day: null } });
 const okacet = reading({ name: 'Okacet', ingredient: 'cetirizine', expiry: { year: 2029, month: 3, day: null } });

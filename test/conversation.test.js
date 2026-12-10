@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, noExpiry } from './helpers.js';
-import { renderSegments } from '../js/core/templates.js';
-import { checkView } from '../js/core/contract.js';
+import { setup, reading, noExpiry } from '../src/testing.js';
+import { renderSegments } from '../src/templates.js';
+import { checkView } from '../src/contract.js';
 
 const on = { enabled: true, keyConfigured: true, online: true };
 
@@ -90,7 +90,7 @@ test('partly readable: states what is readable and what is not', async () => {
 });
 
 test('every template exists in all four languages', async () => {
-  const { TEMPLATES, loadReplyText } = await import('../js/core/templates.js');
+  const { TEMPLATES, loadReplyText } = await import('../src/templates.js');
   await Promise.all(['hi', 'te', 'kn'].map(loadReplyText));
   const en = Object.keys(TEMPLATES.en);
   for (const lang of ['hi', 'te', 'kn']) assert.deepEqual(Object.keys(TEMPLATES[lang]).sort(), [...en].sort(), lang);

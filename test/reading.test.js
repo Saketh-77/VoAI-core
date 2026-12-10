@@ -1,7 +1,7 @@
 // The landing screen only waits; a label is read from the label-reading screen. And "I feel unwell" hears help first.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired, noExpiry } from './helpers.js';
+import { setup, reading, expired, noExpiry } from '../src/testing.js';
 
 const HELP = 'Please get help from someone nearby, and then contact a doctor.';
 const WARNING = 'Warning: this has expired. Please do not take it.';

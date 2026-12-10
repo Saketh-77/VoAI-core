@@ -1,7 +1,7 @@
 // What is sent to the voice. The screen always keeps the label text.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { forSpeech } from '../js/core/speech.js';
+import { forSpeech } from '../src/speech.js';
 
 test('a name printed in capitals is spoken as a word, with the same strength', () => {
   assert.equal(forSpeech('DOLO-650, a fever tablet.', 'en'), 'Dolo 650, a fever tablet.');

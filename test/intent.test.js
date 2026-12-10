@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { route, parseCommand, namedLanguage, isConfirm, likelyAspect } from '../js/core/intent.js';
-import { detectLanguage, nextLanguage } from '../js/core/language.js';
+import { route, parseCommand, namedLanguage, isConfirm, likelyAspect } from '../src/intent.js';
+import { detectLanguage, nextLanguage } from '../src/language.js';
 
 const is = (text, name, aspect) => {
   const i = route(text);

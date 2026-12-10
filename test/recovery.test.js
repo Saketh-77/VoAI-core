@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, noExpiry, GOOD_QUALITY } from './helpers.js';
-import { cueFor } from '../js/core/guidance.js';
+import { setup, reading, noExpiry, GOOD_QUALITY } from '../src/testing.js';
+import { cueFor } from '../src/guidance.js';
 
 const cutLeft = () => noExpiry({ lines: [{ text: 'Dolo 650', score: 0.9, box: { x: 2, y: 300, w: 600, h: 60 } }] });
 const FINAL = /can't confirm.*ask someone to check/;

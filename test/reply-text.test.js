@@ -2,8 +2,8 @@
 // It is not reviewed by native speakers; these tests only keep every table complete and its slots intact.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEMPLATES, loadReplyText } from '../js/core/templates.js';
-import { REGISTRY } from '../js/core/language.js';
+import { TEMPLATES, loadReplyText } from '../src/templates.js';
+import { REGISTRY } from '../src/language.js';
 
 const slots = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
 
@@ -21,7 +21,7 @@ for (const lang of ['bn', 'gu', 'ml', 'mr', 'od', 'pa', 'ta']) {
 }
 
 test('Reply text of the later languages is not loaded until it is needed, and loading it twice is harmless', async () => {
-  const { TEMPLATES: fresh, loadReplyText: load } = await import('../js/core/templates.js?fresh');
+  const { TEMPLATES: fresh, loadReplyText: load } = await import('../src/templates.js?fresh');
   assert.equal(fresh.ta, undefined);
   await load('ta');
   await load('ta');
@@ -31,7 +31,7 @@ test('Reply text of the later languages is not loaded until it is needed, and lo
 });
 
 test('A language whose text is not loaded is answered in English, and loading it later fixes the next reply', async () => {
-  const { render, loadReplyText: load } = await import('../js/core/templates.js?fallback');
+  const { render, loadReplyText: load } = await import('../src/templates.js?fallback');
   const english = render({ id: 'warn.expired' }, 'en');
   assert.equal(render({ id: 'warn.expired' }, 'ta'), english);
   await load('ta');

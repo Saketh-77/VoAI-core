@@ -3,10 +3,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { entriesOf, expiryOf, manufacturedOf, loneDateOf, findEntry } from '../js/core/entries.js';
-import { extractFields, agree, packSize, withModelReading } from '../js/core/label.js';
-import { readCloud } from '../js/io/vision.js';
-import { setup, reading } from './helpers.js';
+import { entriesOf, expiryOf, manufacturedOf, loneDateOf, findEntry } from '../src/entries.js';
+import { extractFields, agree, packSize, withModelReading } from '../src/label.js';
+import { readCloud } from '../src/reading.js';
+import { setup, reading } from '../src/testing.js';
 
 const cartons = JSON.parse(readFileSync(new URL('./fixtures/voai-cartons.json', import.meta.url), 'utf8'));
 const d = (year, month, day = null) => ({ year, month, day });

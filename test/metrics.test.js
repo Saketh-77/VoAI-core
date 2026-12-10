@@ -1,7 +1,7 @@
 // flow-metrics: Results per class (browser side).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading } from './helpers.js';
+import { setup, reading } from '../src/testing.js';
 
 test('Label fields found and missing: the name and expiry are found, the batch is not', async () => {
   const t = setup({ readings: [reading({ packCount: null })], counts: [{ count: 4, empty: 6 }] });

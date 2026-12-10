@@ -1,9 +1,9 @@
 // Everything printed is kept, ranked by letter size, and read back largest first. Varied local data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractFields, agree, mergeReading, rankTexts } from '../js/core/label.js';
-import { route } from '../js/core/intent.js';
-import { setup, reading, expired } from './helpers.js';
+import { extractFields, agree, mergeReading, rankTexts } from '../src/label.js';
+import { route } from '../src/intent.js';
+import { setup, reading, expired } from '../src/testing.js';
 
 const line = (text, size, y) => ({ text, score: 0.95, size, box: { x: 100, y, w: text.length * size * 0.5, h: size } });
 const FRONT = [line('DOLO 650', 64, 40), line('Paracetamol Tablets IP 650 mg', 40, 130), line('Micro Labs Ltd, Bengaluru', 18, 200)];

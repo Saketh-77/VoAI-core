@@ -1,0 +1,37 @@
+# A version tag publishes a release, only if the tests pass. gh refuses a tag that already has a release.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/ci.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Tag matches the package version
+        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
+      - run: npm run build
+      - run: npm pack
+      - name: Checksums
+        run: |
+          cp dist/voai-core.js .
+          sha256sum voai-core.js voai-core-*.tgz > SHA256SUMS
+      - run: gh release create "$GITHUB_REF_NAME" voai-core.js voai-core-*.tgz SHA256SUMS --verify-tag --generate-notes

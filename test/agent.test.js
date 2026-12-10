@@ -3,9 +3,9 @@
 // 2026-11-29 (openspec/changes/conversational-agent/design.md).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired, noExpiry } from './helpers.js';
-import { keepsFacts, safeChat, numbers, fromAction } from '../js/core/agent.js';
-import { route } from '../js/core/intent.js';
+import { setup, reading, expired, noExpiry } from '../src/testing.js';
+import { keepsFacts, safeChat, numbers, fromAction } from '../src/agent.js';
+import { route } from '../src/intent.js';
 
 const act = (name, args) => ({ action: { name, args } });
 const talk = (say) => ({ say });

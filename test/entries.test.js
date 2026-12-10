@@ -4,9 +4,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { entriesOf, expiryOf, findEntry } from '../js/core/entries.js';
-import { extractFields, agree, mergeReading, toRows } from '../js/core/label.js';
-import { setup, reading } from './helpers.js';
+import { entriesOf, expiryOf, findEntry } from '../src/entries.js';
+import { extractFields, agree, mergeReading, toRows } from '../src/label.js';
+import { setup, reading } from '../src/testing.js';
 
 const azithral = JSON.parse(readFileSync(new URL('./fixtures/azithral-ocr.json', import.meta.url), 'utf8'));
 const d = (year, month, day = null) => ({ year, month, day });

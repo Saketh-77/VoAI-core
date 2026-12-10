@@ -1,9 +1,9 @@
 // Counting with OCR and the blister model together: printed total minus the used cells. Varied local data only.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired } from './helpers.js';
-import { renderSegments, loadReplyText } from '../js/core/templates.js';
-import { seg } from '../js/core/answers.js';
+import { setup, reading, expired } from '../src/testing.js';
+import { renderSegments, loadReplyText } from '../src/templates.js';
+import { seg } from '../src/answers.js';
 
 const usedCells = (n) => ({ count: null, empty: n });
 const said = (t, pattern) => t.said.some((s) => pattern.test(s.text));

@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseExpiry, classify, monthsLeft } from '../js/core/expiry.js';
-import { extractFields, agree } from '../js/core/label.js';
-import { purposeFor } from '../js/core/ingredients.js';
+import { parseExpiry, classify, monthsLeft } from '../src/expiry.js';
+import { extractFields, agree } from '../src/label.js';
+import { purposeFor } from '../src/ingredients.js';
 
 const d = (year, month, day) => ({ year, month, day });
 const line = (text, y, h = 30, x = 100, score = 0.95) => ({ text, score, box: { x, y, w: text.length * h * 0.5, h } });
@@ -91,7 +91,7 @@ test('purpose comes only from the bundled table', () => {
 });
 
 test('Pack size written as 1 x 10: the per-strip number, in many printed forms', async () => {
-  const { packSize } = await import('../js/core/label.js');
+  const { packSize } = await import('../src/label.js');
   const cases = {
     '10 Tablets': 10, '10 TABLETS': 10, '15 Capsules': 15, '10 Caps': 10, '10 Tab': 10, '1 x 10 Tablets': 10, '1x10': 10,
     '1 × 15': 15, '10x10 Tablets': 10, 'Strip of 10 Capsules': 10, 'Pack of 6': 6, 'STRIP OF 14 TABLETS': 14,

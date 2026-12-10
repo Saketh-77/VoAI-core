@@ -1,8 +1,8 @@
 // Language naming and pinning, using transcripts copied from real Sarvam realtime output on 2026-11-28.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { route, namedLanguage } from '../js/core/intent.js';
-import { setup } from './helpers.js';
+import { route, namedLanguage } from '../src/intent.js';
+import { setup } from '../src/testing.js';
 
 test('naming a language as Sarvam actually writes it, in auto and pinned modes', () => {
   const said = {
@@ -89,7 +89,7 @@ test('a single word with an added ending still names the language', () => {
 });
 
 test('Registry: 22 languages and English, voiced ones, and the four with reply text', async () => {
-  const { REGISTRY, replyLanguage } = await import('../js/core/language.js');
+  const { REGISTRY, replyLanguage } = await import('../src/language.js');
   assert.equal(Object.keys(REGISTRY).length, 23);
   const voiced = 'bn en gu hi kn ml mr od pa ta te'.split(' ');
   assert.deepEqual(Object.keys(REGISTRY).filter((c) => REGISTRY[c].voiced).sort(), voiced);
@@ -121,7 +121,7 @@ test('Tamil, Bengali and Marathi are answered in their own language, with no Hin
 });
 
 test('Marathi and Hindi share Devanagari: the language name from the server settles it', async () => {
-  const { detectLanguage } = await import('../js/core/language.js');
+  const { detectLanguage } = await import('../src/language.js');
   assert.equal(detectLanguage('ही गोळी कोणती आहे', 'mr-IN', 1).lang, 'mr');
   assert.equal(detectLanguage('यह कौन सी गोली है', 'hi-IN', 1).lang, 'hi');
   assert.equal(detectLanguage('এই ওষুধ কী', 'as-IN', 1).lang, 'as', 'Assamese in Bengali script');
@@ -129,7 +129,7 @@ test('Marathi and Hindi share Devanagari: the language name from the server sett
 });
 
 test('Emergency, unwell, dose, count and expiry words in the seven added languages', async () => {
-  const { route } = await import('../js/core/intent.js');
+  const { route } = await import('../src/intent.js');
   const cases = {
     bn: ['আমি শ্বাস নিতে পারছি না', 'আমার বমি হচ্ছে', 'এর ডোজ কত', 'কয়টা বাকি আছে', 'মেয়াদ কবে'],
     gu: ['હું શ્વાસ લઈ શકતો નથી', 'મને ઉલટી થાય છે', 'આનો ડોઝ કેટલો', 'કેટલી બાકી છે', 'એક્સપાયરી ક્યારે'],
@@ -147,7 +147,7 @@ test('Emergency, unwell, dose, count and expiry words in the seven added languag
 
 // Words taken from Wikipedia article titles and Wiktionary entries: joined spellings, heart attack, vertigo, old spellings.
 test('Dictionary words: heart attack, joined breath words, vertigo, nausea and the older word for medicine', async () => {
-  const { route } = await import('../js/core/intent.js');
+  const { route } = await import('../src/intent.js');
   const emergency = ['আমার শ্বাসকষ্ট হচ্ছে', 'আমার হার্ট অ্যাটাক হচ্ছে', 'എനിക്ക് ഹൃദയാഘാതം', 'എനിക്ക് ശ്വാസംമുട്ട്', 'मला हृदयाघात झाला',
     'ମୋର ମୂର୍ଚ୍ଛା ଲାଗୁଛି', 'ਮੈਨੂੰ ਦਿਲ ਦਾ ਦੌਰਾ ਪੈ ਰਿਹਾ ਹੈ', 'எனக்கு மாரடைப்பு', 'எனக்கு மூச்சுவிட முடியவில்லை', 'મને હાર્ટ એટેક આવ્યો'];
   for (const text of emergency) assert.deepEqual(route(text), { name: 'safety', aspect: 'emergency' }, text);

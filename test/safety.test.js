@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired, noExpiry } from './helpers.js';
+import { setup, reading, expired, noExpiry } from '../src/testing.js';
 
 const RISK = 'Do you understand the risk?';
 const WARNING = 'Warning: this has expired. Please do not take it.';

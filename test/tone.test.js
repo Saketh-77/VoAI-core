@@ -1,7 +1,7 @@
 // Replies sound like a person: full sentences, progress while reading, and one friendly offer.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, reading, expired } from './helpers.js';
+import { setup, reading, expired } from '../src/testing.js';
 
 const OFFER_WHAT = 'Do you want to know what this medicine is?';
 const OFFER_COUNT = 'Do you want to know how many tablets are left?';
