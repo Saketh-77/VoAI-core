@@ -1,0 +1,29 @@
+schema: spec-driven
+
+context: |
+  Spec-first development. The specs here say how the product logic behaves, in every app that uses this core.
+  The map from the original problem statement to requirements is openspec/traceability.md in sowmya-dev/voice-for-eyes.
+  Ground rules:
+  G1. Every feature change, big or small, is its own OpenSpec change.
+  G2. Each added or modified requirement maps to exactly one task, and each task to exactly one requirement.
+  G3. Every code change, even one line, belongs to a requirement. If it changes behaviour or code an
+      existing requirement covers, that requirement is MODIFIED. Otherwise a requirement is ADDED.
+  G4. Only one agent writes at a time. See "Write lock" in CLAUDE.md.
+  G6. Every design.md has data contracts or schemas, tool schemas, agent flow and design decisions.
+      Decisions are marked Proposed until a human and an agent agree on them after brainstorming.
+  G7. proposal.md says what, design.md says how, tasks.md holds executable tasks, and spec.md holds
+      the scenarios that each task must satisfy.
+  G8. Every design.md explains decisions in pseudo-technical form and plain English, and shows the
+      high-level architecture flow, low-level component interactions and data contracts.
+  A change to what an app must supply (docs/host-ports.md) is a change for every app: say so in the proposal.
+
+rules:
+  proposal:
+    - Say what changes and why. Put no implementation detail here.
+    - One feature per change.
+  specs:
+    - Every requirement has scenarios that cover everything its task must deliver.
+  design:
+    - 'Use these headings: Context, Design decisions, High-level architecture flow, Low-level component design, Data contracts, Tool schemas, Agent flow, Open decisions, Risks. Write "None" where a section does not apply.'
+  tasks:
+    - 'Exactly one checkbox task per ADDED or MODIFIED requirement, tagged [Requirement: <exact name>], naming each of its scenarios as the verification.'

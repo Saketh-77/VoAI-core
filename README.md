@@ -2,7 +2,11 @@
 
 The product logic of Voice for Eyes, a voice assistant that reads medicine strips for blind and low-vision people: safety rules, label reading, expiry, conversation and reply text in 11 languages. It has no camera, speaker, network or screen of its own; the app that uses it supplies those ([host contract](docs/host-ports.md)).
 
-Used by the [web app](https://github.com/sowmya-dev/voice-for-eyes). Behaviour specs live there, in `openspec/`.
+Used by the [web app](https://github.com/sowmya-dev/voice-for-eyes).
+
+- **How it behaves:** [openspec/specs/](openspec/specs/), and [openspec/changes/](openspec/changes/) for work not finished. `docs/history/` has the designs written before the specs moved here.
+- **How it fits:** [docs/architecture/c4.md](docs/architecture/c4.md).
+- **New feature?** [docs/where-to-work.md](docs/where-to-work.md) says whether it is built here or in the app and server repositories.
 
 ## Use a release
 
