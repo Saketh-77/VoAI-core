@@ -1,9 +1,14 @@
-# A version tag publishes a release, only if the tests pass. gh refuses a tag that already has a release.
+# A merge to main that changes what is shipped publishes a release, only if the tests pass.
 name: Release
 
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+
+# One release at a time; a later merge waits instead of cancelling a release that is half done.
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -21,17 +26,32 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Tag matches the package version
-        run: test "v$(node -p "require('./package.json').version")" = "$GITHUB_REF_NAME"
-      - run: npm run build
-      - run: npm pack
-      - name: Checksums
+      - name: Version to release
+        id: version
         run: |
+          latest=$(git tag -l 'v*' --sort=-v:refname | head -n1)
+          # A re-run of an older commit must not become the newest version.
+          if ! git merge-base --is-ancestor "$latest" HEAD || git diff --quiet "$latest" HEAD -- src strings.json build.js package.json; then
+            echo "Nothing to release since $latest"
+            exit 0
+          fi
+          version=$(node .github/release-version.js "${latest#v}" "$(node -p "require('./package.json').version")")
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Publish
+        if: steps.version.outputs.version
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm ci --no-audit --no-fund
+          npm version "$VERSION" --no-git-tag-version --allow-same-version
+          npm run build
+          npm pack
           cp dist/voai-core.js .
           sha256sum voai-core.js voai-core-*.tgz > SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" voai-core.js voai-core-*.tgz SHA256SUMS --verify-tag --generate-notes
+          gh release create "v$VERSION" voai-core.js voai-core-*.tgz SHA256SUMS --target "$GITHUB_SHA" --generate-notes
