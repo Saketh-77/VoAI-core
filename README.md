@@ -40,6 +40,14 @@ shasum -a 256 -c SHA256SUMS --ignore-missing
 
 Load the file in the engine, then call `VoAICore.createAssistant(ports)`. [examples/standalone.js](examples/standalone.js) is a complete host with no device behind it.
 
+## How a change reaches users
+
+VoAI-core is not deployed anywhere itself: each app carries one release of it.
+
+1. A merge here publishes a release.
+2. The web app takes it by raising the version in [its package.json](https://github.com/sowmya-dev/voice-for-eyes/blob/main/web/package.json).
+3. That merge releases the web app, and the server is then [updated by hand](https://github.com/sowmya-dev/voice-for-eyes#deploy-to-a-server).
+
 ## Work on it
 
 ```sh
