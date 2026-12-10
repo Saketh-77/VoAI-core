@@ -4,6 +4,9 @@ Before proposing a feature, check [`docs/where-to-work.md`](docs/where-to-work.m
 
 Spec-first with OpenSpec: no feature code until the change's spec and design are reviewed and agreed. The ground rules are in `openspec/config.yaml`.
 
+Architecture document:
+- `docs/architecture/c4.md` holds two diagrams only, a functional flow and a technical flow, with a few lines of text. It is identical in every Voice for Eyes repository: change it in `voice-for-eyes` first, then copy. Do not add more diagrams or sections.
+
 Checks: `npm test`, `node openspec/check-rules.cjs` and `openspec validate --all`. (`--strict` also reports long wording carried over from voice-for-eyes.)
 
 ## Write lock (G4)
