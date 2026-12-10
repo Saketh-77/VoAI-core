@@ -1,6 +1,6 @@
 # VoAI-core
 
-The product logic of Voice for Eyes, a voice assistant that reads medicine strips for blind and low-vision people: safety rules, label reading, expiry, conversation and reply text in 11 languages. It has no camera, speaker, network or screen of its own; the app that uses it supplies those ([host contract](docs/host-ports.md)).
+VoAI-core is the in-app logic of Voice for Eyes, a voice assistant that reads medicine strips for blind and low-vision people in 11 languages: it decides what to do and say. Safety, dosage and expiry rules are fixed. A language model helps understand questions and word replies, with keyword rules as a fallback. The app supplies the camera, microphone, screen and server calls ([host contract](docs/host-ports.md)).
 
 Used by the [web app](https://github.com/sowmya-dev/voice-for-eyes).
 
