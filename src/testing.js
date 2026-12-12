@@ -42,6 +42,7 @@ export function setup({ readings = [reading()], counts = null, cloud = null, clo
   const countQueue = counts ? [...counts] : null;
   let loading = null; // sentences matching this never start playing
   let cancelLoading = null;
+  let endLoading = null; // lets the held sentence play after all
   let waiting = null; // runs once, during the next wait for the user to move the medicine
   const ports = {
     capture: async (options) => {
@@ -58,7 +59,10 @@ export function setup({ readings = [reading()], counts = null, cloud = null, clo
       said.push({ text, lang, at: clock });
       if (loading && loading.test(text)) {
         // A network voice that is still loading: it has not started, and a new turn cancels it.
-        return new Promise((resolve) => { cancelLoading = () => resolve('cancelled'); });
+        return new Promise((resolve) => {
+          cancelLoading = () => resolve('cancelled');
+          endLoading = () => { onStart?.(); resolve('end'); };
+        });
       }
       onStart?.();
       return Promise.resolve('end');
@@ -99,6 +103,7 @@ export function setup({ readings = [reading()], counts = null, cloud = null, clo
     advance: (ms) => { clock += ms; },
     duringNextWait: (act) => { waiting = act; },
     keepLoading: (pattern) => { loading = pattern; },
+    finishLoading: () => { loading = null; endLoading?.(); },
     view: () => views.at(-1),
     text: () => said.map((s) => s.text).join(' | '),
     clear: () => { said.length = 0; },

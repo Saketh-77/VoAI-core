@@ -126,13 +126,13 @@ test('No medicine context: medicine answers are never sent with a general questi
 });
 
 // ---------- count gathered with the label ----------
-test('Count remembered: counted in the background and given without the camera', async () => {
+test('Count remembered: counted in the background and given after one look', async () => {
   const t = setup({ readings: [reading()], counts: [{ count: 4 }] });
   await t.hear('What is this tablet?');
   const reads = t.captures();
   t.clear();
   await t.hear('How many are left?');
-  assert.equal(t.captures(), reads);
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.match(t.said[0].text, /I can see 4 tablets/);
 });
 
@@ -143,7 +143,7 @@ test('Tablet taken: the remembered count is forgotten', async () => {
   const reads = t.captures();
   t.clear();
   await t.hear('How many are left?');
-  assert.equal(t.captures(), reads, 'a count does not read the label');
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.match(t.said[0].text, /I can see 3 tablets/);
 });
 

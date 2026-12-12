@@ -29,12 +29,18 @@ export function createAgentClient(hub) {
     return reply?.say && keepsFacts(draft, reply.say, { mustSay, dates: datesIn(segments, state.lang), allowed }) ? reply.say : draft;
   }
 
-  const speak = async (segments, onStart) => sayText(await words(segments), onStart);
+  // Wording that arrives after the user has moved on is dropped: it must not talk over what replaced it.
+  async function speak(segments, onStart) {
+    const { turn } = state;
+    const text = await words(segments);
+    return turn === state.turn ? sayText(text, onStart) : 'cancelled';
+  }
 
 
   async function prompt(segments, patch, cue) {
     const { turn } = state;
     const text = await words(segments);
+    if (turn !== state.turn) return 'cancelled';
     show({ ...patch, spoken: text });
     return sayCued(text, cue, turn);
   }

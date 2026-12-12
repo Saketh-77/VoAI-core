@@ -46,13 +46,13 @@ test('"read the label" and friends ask for everything printed', () => {
 
 const many = texts(...Array.from({ length: 11 }, (_, i) => [`Line ${String.fromCharCode(65 + i)}`, 60 - i]));
 
-test('Read everything: from memory, largest letters first', async () => {
+test('Read everything: after one look, largest letters first', async () => {
   const t = setup({ readings: [{ ...reading(), texts: texts(['DOLO 650', 64], ['Paracetamol 650 mg', 34], ['Micro Labs', 18]) }] });
   await t.hear('What is this tablet?');
   const reads = t.captures();
   t.clear();
   await t.hear('What else is written on it?');
-  assert.equal(t.captures(), reads);
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.equal(t.said[0].text, 'It says: DOLO 650. Paracetamol 650 mg. Micro Labs.');
 });
 

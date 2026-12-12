@@ -7,7 +7,8 @@ import { loadReplyText, renderSegments } from './templates.js';
 import { evaluate, isMedicalAdvice } from './safety.js';
 import { classify } from './expiry.js';
 import { blankView } from './contract.js';
-import { play, stop } from './haptics.js';
+import { play } from './haptics.js';
+import { createTurns, isUrgent } from './turns.js';
 import { emptyReading } from './label.js';
 import { createAgentClient } from './agent-client.js';
 import { createLabelSession } from './label-session.js';
@@ -17,17 +18,14 @@ import { createTaskFlows } from './task-flows.js';
 import { createShelfAnswers } from './shelf-answers.js';
 import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, approxFrom, composeMedicine, saidTaken, expiryMissing } from './answers.js';
 
-const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 const MEMORY_SIZE = 20;
 const TASK_SCREENS = ['reading', '2', '3', '4', '5', '5b', '5c'];
 const OWN_CAMERA = ['2', '5', '5b', '5c']; // these already show the camera and their own progress
-
 const DIALOG_SIZE = 12; // turns of the conversation the agent sees when deciding
 const CLOUD_HISTORY = 4; // cloud questions and answers kept per task
 const AFTER_SPEECH_MS = 150; // silence between a sentence and the cue that follows it
 // The cue for each request made while counting; the others have none.
 const COUNT_HAPTIC = { count_clear_side: 'turn_over', show_print: 'turn_over', one_strip: 'several' };
-// Not reworded: a countdown timed to the camera, and replies that are already someone's own words.
 
 // What to ask for when no count was found, by why (pill-count-flow). Each says what can help; with no why the
 // request is for the entire strip, as before.
@@ -46,7 +44,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     pinned: false, // set once the user names a language: no automatic switching after that
     speechLang: null, // the language speech recognition is set to; null while it detects automatically
     spoken: lang, // the language the user speaks; lang is the one we answer in, which is Hindi when the spoken one cannot be voiced
-    told: new Set(), // spoken languages already told that Hindi stands in
+    toldFallback: new Set(), // spoken languages already told that Hindi stands in
     notice: '', // that notice, waiting to be spoken in front of the next answer (one voice request, not two)
     holdNotice: false, // true on a turn whose answer is urgent: nothing goes in front of it
     risk: null, // { text, view, name, asked, reasked }
@@ -86,14 +84,18 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const sayText = (text, onStart) => {
     remember('assistant', text);
     ports.using('spoken_replies');
-    const notice = state.holdNotice ? '' : state.notice;
-    state.notice = state.holdNotice ? state.notice : '';
+    const warning = renderSegments([seg('warn.expired')], state.lang);
+    const held = state.holdNotice || text.startsWith(warning);
+    const notice = held ? '' : state.notice;
+    state.notice = held ? state.notice : '';
     const said = ports.say(notice ? `${notice} ${text}` : text, state.lang, onStart);
     // Cut off before it was heard: the notice goes in front of the next answer instead.
-    return notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
+    const spoken = notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
+    return text.includes(warning) ? hub.heardOut(spoken) : spoken;
   };
   // A cue and its silence, then the sentence. Not said if the user spoke during the cue.
   const sayCued = async (text, cue, turn = state.turn) => {
+    if (cue === 'expired') state.warning = turn;
     if (cue && ports.haptic) {
       await play(ports, cue);
       if (stale(turn)) return 'cancelled';
@@ -116,9 +118,11 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   async function deliver(draft, label, turn, { asked = null, prefix = [], count = null, offering = false } = {}) {
     const announce = draft.medicine && state.switchedTurn === turn; // only on the turn the switch was found
     const verdict = evaluate(announce ? { ...draft, segments: [seg('strip.different'), ...draft.segments] } : draft, label, today());
+    if (verdict.expired === true) state.warning = turn; // from before the wording: the warning is on its way
     const offer = offering ? readyOffer(draft, verdict, label, count) : null;
     const offerSegment = offer ? seg(`confirm.${offer}`) : null;
-    const segments = [...prefix, ...verdict.plan.segments, ...(offerSegment ? [offerSegment] : [])];
+    const lead = verdict.plan.segments.findIndex((s) => s.id === 'warn.expired') + 1; // nothing goes in front of the warning
+    const segments = [...verdict.plan.segments.slice(0, lead), ...prefix, ...verdict.plan.segments.slice(lead), ...(offerSegment ? [offerSegment] : [])];
     const text = await words(segments, draft.intent, offerSegment ? [offerSegment] : []);
     if (stale(turn)) return;
     const emergency = draft.aspect === 'emergency';
@@ -176,7 +180,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   async function medicine(intent, turn, ctx) {
     const known = remembered();
     if (known && complete(known.reading, today()) && !namesAnotherMedicine(ctx.text, known.reading)) {
-      if (ctx.fromOffer) return finishMedicine(intent, known.reading, turn, ctx); // a "yes" to what was just offered
       // Every medicine question takes one look, so a swapped strip is never answered with the old one's details:
       // a different strip replaces the remembered one, otherwise memory answers. No request to move the strip.
       look(ctx.asked);
@@ -199,7 +202,14 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     const known = remembered();
     if (known?.counting) await known.counting;
     if (stale(turn)) return;
-    if (known && typeof known.count === 'number' && complete(known.reading, today())) {
+    // The warning comes from the label, so a label read earlier takes one look before anything is counted: a
+    // swapped strip is never answered as the old one.
+    if (known && !known.unread) {
+      look(ctx.asked);
+      await capture();
+      if (stale(turn)) return;
+    }
+    if (known && state.label === known && typeof known.count === 'number' && complete(known.reading, today())) {
       // Two strips of one medicine share a name and expiry; only the count tells them apart. A taken tablet
       // clears the remembered count, so a smaller number after "I took one" never lands here.
       const fresh = countFrom(await countOnce(), known.reading);
@@ -243,7 +253,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
           : COUNT_REQUEST_FOR[result?.problem]?.() ?? COUNT_REQUEST_FOR[result?.why]?.() ?? { cue: 'show_strip', segments: [seg('count.show_strip')] };
       await prompt(request.segments, { screen: '5', tone: 'blur', asked: ctx.asked, cue: request.cue }, COUNT_HAPTIC[request.cue]);
       if (stale(turn)) return;
-      await ports.sleep(MOVE_WAIT_MS);
+      await hub.moveWait();
       if (stale(turn)) return;
       if (needTotal) await capture(); // the pack size joins the remembered label
       else result = await countOnce();
@@ -290,7 +300,10 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
 
   async function safety(intent, turn, ctx) {
     if (intent.aspect === 'emergency') {
-      const opened = ports.dial('108');
+      let opened = false;
+      try {
+        opened = ports.dial('108');
+      } catch { /* the instruction is spoken whatever the dialer does */ }
       return urgent('emergency', [seg('safety.emergency'), seg(opened ? 'dial.trying' : 'dial.manual')], turn, ctx);
     }
     if (intent.aspect === 'unwell') return urgent('unwell', [seg('help.unwell')], turn, ctx);
@@ -395,10 +408,18 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const taskOpen = () => Boolean(state.risk || state.task || (!state.view.final && ['reading', '2', '5', '5b', '5c', '5d'].includes(state.view.screen)));
 
   async function command(name, turn) {
+    hub.dropQueue(); // also when it is the model that heard the command
+    if (name === 'stop') {
+      state.task = null;
+      state.offer = null;
+      // Not left on a screen that says work is going on. An answer, and an unanswered risk question, stay.
+      if (OWN_CAMERA.includes(state.view.screen) || state.view.screen === 'reading') show({ screen: '1' }, { remember: false });
+      return;
+    }
     if (name === 'start_over') {
       Object.assign(state, {
         risk: null, unclear: 0, offer: null, task: null, paused: null, history: [], label: null,
-        lastLabel: null, memory: [], cloudHistory: { scene: [], general: [] }, followUp: null, told: new Set(), notice: '', dialog: [],
+        lastLabel: null, memory: [], cloudHistory: { scene: [], general: [] }, followUp: null, told: new Set(), toldFallback: new Set(), notice: '', dialog: [],
         shelf: new Map(),
       });
       return show({ screen: '1' }, { remember: false });
@@ -441,8 +462,8 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     state.spoken = spoken;
     state.lang = replyLanguage(spoken);
     await loadReplyText(state.lang);
-    if (state.lang === spoken || state.told.has(spoken)) return [];
-    state.told.add(spoken);
+    if (state.lang === spoken || state.toldFallback.has(spoken)) return [];
+    state.toldFallback.add(spoken);
     return [seg('lang.fallback')];
   }
 
@@ -469,17 +490,9 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (task && state.task === task && !stale(turn)) return retry(task, turn);
   }
 
-  async function hear({ text = '', sttLang = null, probability = null } = {}) {
-    const said = text.trim();
+  // One turn: what was said, answered. turns.js decides when it runs.
+  async function respond({ text: said, sttLang, probability }, turn) {
     const name = parseCommand(said);
-    // Switching the phone view must not cancel anything that is running.
-    if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
-
-    const turn = (state.turn += 1);
-    ports.stopSpeaking();
-    stop(ports);
-    state.cancelTimer?.();
-    state.cancelTimer = null;
     if (name) return command(name, turn);
 
     const named = route(said);
@@ -496,7 +509,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
         ports.setSpeechLanguage?.(state.spoken);
       }
       // Said at the front of the answer, in the same voice request: a request of its own would delay the answer.
-      if (notice.length) state.notice = renderSegments(notice, state.lang);
+      if (notice.length) state.notice = [state.notice, renderSegments(notice, state.lang)].filter(Boolean).join(' ');
     }
 
     // Help comes first: emergency and unwell words never wait for the model.
@@ -514,8 +527,9 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     // question is a request even when no keyword rule knows it.
     const shelved = shelfQuestion(intent, decision, said);
     const notARequest = !shelved && ['unknown', 'yes', 'no', 'acknowledge'].includes(intent.name);
+    const forHelp = isUrgent(intent); // "yes, chest pain" is a call for help, not an answer
     if (state.risk) {
-      if (state.risk.asked && (yes ?? confirmsRisk(said))) {
+      if (!forHelp && state.risk.asked && !hub.otherVoice() && (yes ?? confirmsRisk(said))) {
         state.risk = null;
         state.unclear = 0;
         show({ screen: '1' });
@@ -530,10 +544,10 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (state.offer) {
       const { aspect, friendly, start } = state.offer;
       state.offer = null;
-      if (yes ?? agrees(said)) {
+      if (!forHelp && !hub.otherVoice() && (yes ?? agrees(said))) {
         state.unclear = 0;
         const wanted = aspect === 'dose' ? { name: 'dose', aspect: null } : { name: 'identify', aspect };
-        if (friendly) return answer(wanted, turn, { ...ctx, fromOffer: true, textStart: start });
+        if (friendly) return answer(wanted, turn, { ...ctx, textStart: start });
         return answer(wanted, turn, { ...ctx, prefix: [seg('heard.you_said', { text: said })] });
       }
       if (friendly && notARequest) return speak([seg('offer.declined')]);
@@ -559,8 +573,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (intent.name === 'unknown' || intent.name === 'yes') return unclear(said, turn);
 
     // Nothing may come before an emergency or "I feel unwell" instruction.
-    const isUrgent = intent.name === 'safety' && ['emergency', 'unwell'].includes(intent.aspect);
-    if (state.unclear && !isUrgent) ctx.prefix = [seg('heard.you_said', { text: said.replace(/[.?!]+$/, '') })];
+    if (state.unclear && !forHelp) ctx.prefix = [seg('heard.you_said', { text: said.replace(/[.?!]+$/, '') })];
     state.unclear = 0;
     state.task = null;
     state.paused = null;
@@ -574,11 +587,12 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   }
 
   Object.assign(hub, { MEDICINE_ASPECTS, deliver, finishMedicine, look });
+  Object.assign(hub, createTurns(hub, respond));
 
   return {
-    hear,
+    hear: hub.hear,
     allowCloud,
-    say: (id) => speak([seg(id)]),
+    say: (id) => (state.warning === state.turn ? Promise.resolve() : speak([seg(id)])),
     view: () => state.view,
     memorySize: () => state.memory.length,
   };

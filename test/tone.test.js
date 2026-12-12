@@ -19,13 +19,13 @@ test('Offer what is left: asked about the expiry, offered what the medicine is',
   assert.ok(t.said[0].text.endsWith(OFFER_WHAT), t.said[0].text);
 });
 
-test('Offer accepted: answered from the remembered label, with no new read', async () => {
+test('Offer accepted: answered after one look', async () => {
   const t = setup();
   await t.hear('When does it expire?');
   const reads = t.captures();
   t.clear();
   await t.hear('yes');
-  assert.equal(t.captures(), reads);
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.match(t.said[0].text, /^This is Dolo 650/);
   assert.doesNotMatch(t.text(), /You said/);
 });

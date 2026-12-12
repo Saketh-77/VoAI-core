@@ -12,7 +12,8 @@ export const clean = (text) => String(text ?? '')
 
 const rx = (...parts) => new RegExp(parts.join('|'), 'u');
 
-const EMERGENCY = rx('can ?not breathe', 'cant breathe', 'trouble breathing', 'breathing (problem|difficulty|trouble)',
+const EMERGENCY = rx('can ?not breath', 'cant breath', '(not|isnt|stopped) breathing', 'ambulance', '\\bcollapsed\\b', 'throat (is )?clos',
+  '\\bchok(ing|ed)\\b', 'having a (seizure|heart attack)', 'seene (me |mein )?dard', 'dum ghut', 'सीने में दर्द', 'दम घुट', 'గుండె నొప్పి', 'ಎದೆ ನೋವು', 'trouble breathing', 'breathing (problem|difficulty|trouble)',
   'difficulty (in )?breathing', 'going to faint', 'feel(ing)? faint', 'fainting', 'fainted', 'passing out', 'unconscious', 'chest pain',
   'saans (nahi|lene)', 'behosh', 'सांस (नहीं|लेने)', 'साँस (नहीं|लेने)', 'बेहोश', 'ఊపిరి (ఆడ|తీసుకోలే)', 'స్పృహ', 'ఊపిరి ఆడటం లేదు', 'ಉಸಿರಾ(ಡ|ಟ)', 'ಪ್ರಜ್ಞೆ ತಪ್ಪ', 'ಮೂರ್ಛೆ', 'మూర్ఛ', ...W.emergency);
 const UNWELL = rx('dizzy', 'dizziness', 'vomit', 'nausea', '\\brash\\b', 'itching', 'feel(ing)? (sick|unwell|bad|weird|ill)', 'stomach (pain|ache)', 'headache after',
@@ -139,6 +140,7 @@ const COMMANDS = {
   next: ['next', 'आगे', 'తదుపరి', 'ಮುಂದೆ', ...W.commands.next],
   show_camera: ['show camera', 'कैमरा दिखाओ', 'కెమెరా చూపించు', 'ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ', ...W.commands.show_camera],
   back_to_answer: ['back to answer', 'जवाब पर वापस', 'సమాధానానికి వెనుకకు', 'ಉತ್ತರಕ್ಕೆ ಹಿಂದೆ', ...W.commands.back_to_answer],
+  stop: ['stop', 'wait', 'stop it', 'please stop', 'stop please', 'ok stop', 'okay stop', 'stop talking', 'be quiet', 'quiet', 'रुको', 'रुकिए', 'रुक जाओ', 'ruko', 'ఆగు', 'ఆగండి', 'aagu', 'ನಿಲ್ಲಿಸಿ', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿ', ...W.commands.stop],
   take_photo: ['take photo', 'take a photo', 'take picture', 'take a picture', 'फोटो लो', 'ఫోటో తీయి', 'ಫೋಟೋ ತೆಗೆಯಿರಿ', ...W.commands.take_photo],
 };
 

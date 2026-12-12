@@ -50,14 +50,14 @@ test('Different count: 6 counted, then 9 with nothing taken, is a different stri
   assert.equal(t.said[0].text, 'I can see 9 tablets.', 'the same strip again: no announcement');
 });
 
-test('Same count: the remembered count is given, with no label read and no request', async () => {
+test('Same count: the remembered count is given after one look, with no request', async () => {
   const t = setup({ counts: [{ count: 6 }] });
   await t.hear('What is this tablet?');
   const reads = t.captures();
   t.clear();
   await t.hear('How many are left?');
   assert.equal(t.said[0].text, 'I can see 6 tablets.');
-  assert.equal(t.captures(), reads);
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.equal(t.countCalls(), 2, 'counted once more to check the strip');
 });
 

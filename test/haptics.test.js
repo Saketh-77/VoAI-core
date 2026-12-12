@@ -111,7 +111,7 @@ test('No reliable count: nothing is tapped', async () => {
 });
 
 test('Interrupted during a cue: it is stopped and its sentence is not said', async () => {
-  const t = motor({ readings: [expired()] });
+  const t = motor({ readings: [noExpiry()] });
   const sleep = t.ports.sleep;
   let spoke = false;
   t.ports.sleep = async (ms) => {
@@ -120,8 +120,8 @@ test('Interrupted during a cue: it is stopped and its sentence is not said', asy
   };
   await t.hear('When does this expire?');
   assert.ok(t.stops() >= 2, 'stopped when the user spoke');
-  assert.ok(!heard(t, /this has expired/), t.text());
-  assert.deepEqual(names(t), ['expired']);
+  assert.ok(!heard(t, /closer/i), t.text());
+  assert.deepEqual(names(t), ['distance']);
 });
 
 test('Interrupted during the sentence: the cue after it does not follow', async () => {

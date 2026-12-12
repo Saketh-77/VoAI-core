@@ -36,6 +36,13 @@ assistant.view();                   // the current View
 
 `src/testing.js` has a stand-in for all of these (`setup()`), for tests and for building screens without a camera or a server.
 
+## Speech and waiting questions
+
+- Pass each finished utterance to `hear()`. Do not stop speech when the user starts to talk: the core finishes the answer and takes the next question from its queue, and calls `stopSpeaking` only when something cuts in (an emergency, a command, "stop"). While an expired warning is being spoken only an emergency does; the rest runs when it ends.
+- `say` must always finish, with `'end'`, `'cancelled'` or `'unspoken'`. While it has not, later questions wait.
+
+- `hear()` also takes an optional `speaker`: any short string, the same for the same voice. Each person then has a queue of three, and a "yes" from another voice does not answer what one person was asked. Without it everyone is one person.
+
 ## Vibration cues
 
 Leave `haptic` out on a device that cannot vibrate: words and screens are the same.

@@ -5,7 +5,6 @@ import { renderSegments, formatDate } from './templates.js';
 import { cueFor, isHazy } from './guidance.js';
 import { seg, complete, partlyRead, tilesFor, textAnswer } from './answers.js';
 
-const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 const MAX_ATTEMPTS = 3;
 const DIRECTIONS = ['left', 'right', 'up', 'down'];
 
@@ -74,7 +73,7 @@ export function createTaskFlows(hub) {
       }
       await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
       if (stale(turn)) return;
-      await ports.sleep(MOVE_WAIT_MS);
+      await hub.moveWait();
     }
   }
 
@@ -104,7 +103,7 @@ export function createTaskFlows(hub) {
     if (task.last) {
       await hub.prompt(task.last.segments, task.last.patch, task.last.haptic);
       if (stale(turn)) return;
-      await ports.sleep(MOVE_WAIT_MS);
+      await hub.moveWait();
     }
     return retry(task, turn);
   }
@@ -112,16 +111,25 @@ export function createTaskFlows(hub) {
 
   // ---------- everything printed ----------
   async function readAll(turn, ctx) {
-    let label = hub.remembered()?.reading;
+    const known = hub.remembered();
+    let label = known?.reading;
+    let start = ctx.textStart ?? 0;
+    // One look, so a swapped strip is never read out as the old one, or without its own warning.
+    if (label?.texts?.length) {
+      hub.look(ctx.asked);
+      label = (await hub.capture()).reading;
+      if (stale(turn)) return;
+      if (hub.remembered() !== known) start = 0;
+    }
     if (!label?.texts?.length) {
       hub.look(ctx.asked);
       const read = await hub.readWithBudget(turn);
       if (stale(turn)) return;
       label = read.reading;
     }
-    const { segments, next } = textAnswer(label, ctx.textStart ?? 0);
+    const { segments, next } = textAnswer(label, start);
     await hub.deliver({ intent: 'identify', aspect: 'text', medicine: true, segments }, label, turn, ctx);
-    if (stale(turn) || state.risk || next === null) return;
+    if (stale(turn) || state.risk || next === null || hub.questionsWaiting()) return;
     const more = await hub.words([seg('text.more')]);
     if (stale(turn) || state.risk) return;
     state.offer = { aspect: 'text', friendly: true, start: next };
