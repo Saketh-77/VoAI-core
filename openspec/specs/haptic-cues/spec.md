@@ -49,7 +49,7 @@ The core SHALL ask the app to play the cue that belongs to what it is saying: ex
 - **THEN** no count cue is asked for
 
 ### Requirement: Cues keep clear of the voice and of help
-The core SHALL not ask for a cue while it is speaking, SHALL leave a silence between a cue and speech, SHALL stop cues when the user says something new, and SHALL delay no emergency or "I feel unwell" instruction.
+The core SHALL not ask for a cue while it is speaking, SHALL leave a silence between a cue and speech, SHALL stop cues when what the user says cuts in, and SHALL delay no emergency or "I feel unwell" instruction.
 
 #### Scenario: Before speech
 - **WHEN** a cue comes before a sentence
@@ -60,8 +60,12 @@ The core SHALL not ask for a cue while it is speaking, SHALL leave a silence bet
 - **THEN** it is asked for at least 150 ms after the sentence ends
 
 #### Scenario: Interrupted
-- **WHEN** the user says something while a cue or its sentence is under way
+- **WHEN** something that cuts in is said while a cue or its sentence is under way
 - **THEN** the cue is stopped and the old cue does not follow
+
+#### Scenario: Queued question
+- **WHEN** a question is queued while a cue or its sentence is under way
+- **THEN** the cue plays as it would have
 
 #### Scenario: Emergency
 - **WHEN** an emergency or "I feel unwell" instruction is due
