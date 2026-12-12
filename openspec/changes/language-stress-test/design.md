@@ -5,16 +5,16 @@ The core decides the facts (`src/safety.js`, `src/expiry.js`) and the language o
 
 ## Design decisions
 
-### D1. A stand-in model chooses the action (Proposed)
+### D1. A stand-in model chooses the action (Agreed)
 `setup({ agent: { decide: () => sameAction } })  compare(lang) == compare('en')`
 The test is then about what the user is given, not about which words the keyword rules know.
 Rejected: keyword rules only, which mostly tests word lists; recorded audio, which needs the server.
 
-### D2. Compare decisions and facts, not sentences (Proposed)
+### D2. Compare decisions and facts, not sentences (Agreed)
 `compare = { screen, tone, dial, cue, sentence ids in order, digits, medicine name }`
 Sentences differ by language; these must not. Meaning needs a native speaker.
 
-### D3. Emergency words are checked with no model (Proposed)
+### D3. Emergency words are checked with no model (Agreed)
 `agent: null; hear(emergencyWords[lang]) -> 108 dialled`
 Help must not depend on the model, in any voiced language.
 
