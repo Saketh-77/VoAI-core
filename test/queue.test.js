@@ -264,3 +264,102 @@ test('Queued question: the cue plays as it would have', async () => {
   assert.ok(t.cues.some((c) => c.name === 'count'), 'the taps for six tablets');
   assert.equal(count(t, OFFLINE), 1);
 });
+
+// ---------- A queue for each person (speaker-queues) ----------
+const COUNT = 'how many pills are left';
+const ROOM = 'describe the room';
+const A = { speaker: 'A' };
+const B = { speaker: 'B' };
+// Scene answers name the question, so the order of answers can be read back.
+const cloudy = { counts: [{ count: 6 }], cloud: ({ text }) => ({ text: `About: ${text}.` }), cloudState: { enabled: true, keyConfigured: true, online: true } };
+const answered = (t) => t.said.slice(1).map((s) => (s.text.match(/About: ([^.]+)/)?.[1] ?? (/expiry is on/.test(s.text) ? 'expiry' : /6 tablets/.test(s.text) ? 'count' : null))).filter(Boolean);
+
+// A asks `first`; the queued questions arrive while its answer is being spoken.
+async function session(first, queued, options = cloudy) {
+  const t = setup(options);
+  const voice = hold(t, /This is Dolo/);
+  const run = t.hear(first, A);
+  await voice.started;
+  for (const [words, from] of queued) await t.hear(words, from);
+  voice.finish();
+  await run;
+  return t;
+}
+
+test('A queue for each person', async () => {
+  const t = await session(WHAT, [[EXPIRY, A], [EXPIRY, A], [EXPIRY, A], [ROOM, B]]);
+  assert.equal(count(t, FULL), 0);
+  assert.equal(count(t, /About: describe the room/), 1);
+});
+
+test('Jumps ahead of the same person\'s question', async () => {
+  const t = await session(WHAT, [[AROUND, A], [EXPIRY, A]]);
+  assert.deepEqual(answered(t), ['expiry', AROUND]);
+});
+
+test('Across people', async () => {
+  const t = await session(WHAT, [[AROUND, A], [EXPIRY, A], [COUNT, B]]);
+  assert.deepEqual(answered(t), ['expiry', 'count', AROUND]);
+});
+
+test('Back to the current queue', async () => {
+  const t = await session(WHAT, [[AROUND, B], [ROOM, A], [COUNT, B]]);
+  assert.deepEqual(answered(t), ['count', ROOM, AROUND]);
+});
+
+const dose = { readings: [reading({ dosage: 'Dosage: 1' })], ...cloudy };
+
+test('Another voice says yes', async () => {
+  const t = setup(dose);
+  await t.hear('What is the dosage?', A);
+  await t.hear('yes', B);
+  assert.equal(t.view().risk, true);
+});
+
+test('Another voice says yes after its own question', async () => {
+  const t = setup(dose);
+  await t.hear('What is the dosage?', A);
+  await t.hear(AROUND, B);
+  await t.hear('yes', B);
+  assert.notEqual(t.view().screen, '1');
+  await t.hear('yes', A);
+  assert.equal(t.view().screen, '1');
+});
+
+test('Another voice says yes after its queued question was answered', async () => {
+  const t = setup(dose);
+  t.duringNextRead(() => t.hear(AROUND, B)); // heard before A's risk question exists
+  await t.hear('What is the dosage?', A);
+  await t.hear('yes', B);
+  assert.notEqual(t.view().screen, '1');
+});
+
+test('The person asked says yes', async () => {
+  const t = setup(dose);
+  await t.hear('What is the dosage?', A);
+  await t.hear('yes', A);
+  assert.equal(t.view().screen, '1');
+});
+
+test('Voice not known', async () => {
+  const t = setup(dose);
+  await t.hear('What is the dosage?', A);
+  await t.hear('yes');
+  assert.equal(t.view().screen, '1');
+});
+
+test('No tags', async () => {
+  const t = await session(WHAT, [[EXPIRY, {}], [EXPIRY, {}], [EXPIRY, {}], [ROOM, {}]]);
+  assert.equal(count(t, FULL), 1);
+  assert.equal(count(t, /About:/), 0);
+});
+
+test('Untagged among tagged', async () => {
+  const t = await session(WHAT, [[EXPIRY, A], [EXPIRY, A], [EXPIRY, A], [ROOM, {}]]);
+  assert.equal(count(t, FULL), 1, 'it joined the queue of the person being served');
+  assert.equal(count(t, /About:/), 0);
+});
+
+test('Tag documented', () => {
+  assert.match(readFileSync(new URL('../docs/host-ports.md', import.meta.url), 'utf8'), /`speaker`/);
+});

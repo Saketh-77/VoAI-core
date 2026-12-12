@@ -1,29 +1,41 @@
-// Which utterance is answered now and which waits (voice-interaction, "Questions are answered in turn").
+// Which utterance is answered now and which waits (voice-interaction). Each person has a queue: their entries
+// in one list, kept in the order heard.
 // Part of the assistant (assistant.js): it shares the assistant's `hub` object (state, ports and the other parts).
 import { route, parseCommand, isConfirm, isNo, acknowledgement, clean } from './intent.js';
 import { renderSegments } from './templates.js';
 import { stop } from './haptics.js';
 import { seg } from './answers.js';
 
-const MAX_WAITING = 3;
+const MAX_WAITING = 3; // for each person
 const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 
 // A yes, no or okay rather than a question.
 const isReply = (said) => Boolean(isConfirm(said) || acknowledgement(said))
   || (clean(said).split(' ').length <= 2 && isNo(said) && route(said).name === 'unknown');
 
+// Questions about the medicine, its expiry or its pill count are answered first, whoever asked.
+const goesFirst = (said) => ['identify', 'dose', 'safety'].includes(route(said).name);
+
 // Only these, and commands, may stop an answer.
 const isUrgent = ({ name, aspect }) => name === 'safety' && ['emergency', 'unwell'].includes(aspect);
 
 export function createTurns(hub, respond) {
   const { ports, state } = hub;
-  const questionsQueue = [];
+  const questionsQueue = []; // { utterance, speaker }
+  let current = null; // whose queue is being worked through
+  let serving = null; // who asked for the turn that ran last: a question it asked is theirs
   let reply = null; // a yes or okay held for the question it answers
   let overflow = false; // more was asked than can be held, and that is still to be said
   let busy = null; // the turn working out or speaking an answer
   let moving = null; // the turn waiting for the strip to be moved
 
   const asking = () => state.risk ?? state.offer;
+
+  // A question is put to whoever's turn asked it. Turns change only in take(), so tag before that.
+  function tag() {
+    const question = asking();
+    if (question && question.speaker === undefined) question.speaker = serving;
+  }
 
   function dropQueue() {
     questionsQueue.length = 0;
@@ -44,7 +56,9 @@ export function createTurns(hub, respond) {
     }
   }
 
-  function take(utterance) {
+  function take({ utterance, speaker }) {
+    tag();
+    serving = speaker;
     const turn = (state.turn += 1);
     ports.stopSpeaking();
     stop(ports);
@@ -56,35 +70,51 @@ export function createTurns(hub, respond) {
   function next() {
     const held = reply;
     reply = null;
-    if (held && held.asked === asking()) return take(held.utterance);
+    if (held && held.asked === asking()) return take(held.entry);
     if (!questionsQueue.length) return undefined;
     if (overflow) {
       overflow = false;
       state.notice = [state.notice, renderSegments([seg('queue.full')], state.lang)].filter(Boolean).join(' ');
     }
-    return take(questionsQueue.shift());
+    let at = questionsQueue.findIndex((entry) => goesFirst(entry.utterance.text));
+    const jumped = at >= 0; // ahead of the rest, so the queue being worked through stays the current one
+    if (!jumped) at = Math.max(0, questionsQueue.findIndex((entry) => entry.speaker === current));
+    const [entry] = questionsQueue.splice(at, 1);
+    if (!jumped) current = entry.speaker;
+    return take(entry);
   }
 
-  async function hear({ text = '', sttLang = null, probability = null } = {}) {
+  // Taken at once: this person's queue is the one being worked through from now.
+  function takeNow(entry) {
+    current = entry.speaker;
+    return take(entry);
+  }
+
+  async function hear({ text = '', sttLang = null, probability = null, speaker = null } = {}) {
     const said = text.trim();
     const utterance = { text: said, sttLang, probability };
     const name = parseCommand(said);
     // Switching the phone view must not cancel anything that is running.
     if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
+    const entry = { utterance, speaker: speaker ?? current }; // no tag: the person being served
     if (name || isUrgent(route(said))) {
       dropQueue();
-      return take(utterance);
+      return takeNow(entry);
     }
-    if (busy !== state.turn || moving === state.turn) return take(utterance);
+    const answering = Boolean(said) && isReply(said);
+    tag();
+    // A yes from another voice does not answer what one person was asked. An untagged one counts.
+    if (answering && speaker && asking()?.speaker && speaker !== asking().speaker) return undefined;
+    if (busy !== state.turn || moving === state.turn) return takeNow(entry);
     if (!said) return undefined;
-    if (isReply(said)) {
+    if (answering) {
       // While the risk question itself is being heard, the answer counts at once. Otherwise it waits for the
       // end of the sentence, and counts only for a question the person could have heard.
-      if (state.risk?.heardTurn === state.turn) return take(utterance);
-      if (state.risk ? state.risk.asked : state.offer) reply = { utterance, asked: asking() };
+      if (state.risk?.heardTurn === state.turn) return takeNow(entry);
+      if (state.risk ? state.risk.asked : state.offer) reply = { entry, asked: asking() };
       return undefined;
     }
-    if (questionsQueue.length < MAX_WAITING) questionsQueue.push(utterance);
+    if (questionsQueue.filter((e) => e.speaker === entry.speaker).length < MAX_WAITING) questionsQueue.push(entry);
     else overflow = true;
     return undefined;
   }

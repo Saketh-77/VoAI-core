@@ -35,7 +35,6 @@ backend (voice -> tag) --> app --> hear({text, speaker}) --> turns.js --> list -
 
 ## Low-level component design
 - `src/turns.js`: entries carry the speaker; `current` pointer; `next()` picks by D3; the limit counts one person's entries; the risk question and offer remember whom they asked.
-- `src/assistant.js`: `start over` also forgets the pointer.
 - `docs/host-ports.md`: the optional `speaker`.
 
 ## Data contracts
