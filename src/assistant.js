@@ -86,8 +86,9 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const sayText = (text, onStart) => {
     remember('assistant', text);
     ports.using('spoken_replies');
-    const notice = state.holdNotice ? '' : state.notice;
-    state.notice = state.holdNotice ? state.notice : '';
+    const held = state.holdNotice || text.startsWith(renderSegments([seg('warn.expired')], state.lang));
+    const notice = held ? '' : state.notice;
+    state.notice = held ? state.notice : '';
     const said = ports.say(notice ? `${notice} ${text}` : text, state.lang, onStart);
     // Cut off before it was heard: the notice goes in front of the next answer instead.
     return notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
@@ -118,7 +119,8 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     const verdict = evaluate(announce ? { ...draft, segments: [seg('strip.different'), ...draft.segments] } : draft, label, today());
     const offer = offering ? readyOffer(draft, verdict, label, count) : null;
     const offerSegment = offer ? seg(`confirm.${offer}`) : null;
-    const segments = [...prefix, ...verdict.plan.segments, ...(offerSegment ? [offerSegment] : [])];
+    const lead = verdict.plan.segments.findIndex((s) => s.id === 'warn.expired') + 1; // nothing goes in front of the warning
+    const segments = [...verdict.plan.segments.slice(0, lead), ...prefix, ...verdict.plan.segments.slice(lead), ...(offerSegment ? [offerSegment] : [])];
     const text = await words(segments, draft.intent, offerSegment ? [offerSegment] : []);
     if (stale(turn)) return;
     const emergency = draft.aspect === 'emergency';
@@ -176,7 +178,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   async function medicine(intent, turn, ctx) {
     const known = remembered();
     if (known && complete(known.reading, today()) && !namesAnotherMedicine(ctx.text, known.reading)) {
-      if (ctx.fromOffer) return finishMedicine(intent, known.reading, turn, ctx); // a "yes" to what was just offered
       // Every medicine question takes one look, so a swapped strip is never answered with the old one's details:
       // a different strip replaces the remembered one, otherwise memory answers. No request to move the strip.
       look(ctx.asked);
@@ -199,7 +200,14 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     const known = remembered();
     if (known?.counting) await known.counting;
     if (stale(turn)) return;
-    if (known && typeof known.count === 'number' && complete(known.reading, today())) {
+    // The warning comes from the label, so a label read earlier takes one look before anything is counted: a
+    // swapped strip is never answered as the old one.
+    if (known && !known.unread) {
+      look(ctx.asked);
+      await capture();
+      if (stale(turn)) return;
+    }
+    if (known && state.label === known && typeof known.count === 'number' && complete(known.reading, today())) {
       // Two strips of one medicine share a name and expiry; only the count tells them apart. A taken tablet
       // clears the remembered count, so a smaller number after "I took one" never lands here.
       const fresh = countFrom(await countOnce(), known.reading);
@@ -537,7 +545,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       if (!forHelp && !hub.otherVoice() && (yes ?? agrees(said))) {
         state.unclear = 0;
         const wanted = aspect === 'dose' ? { name: 'dose', aspect: null } : { name: 'identify', aspect };
-        if (friendly) return answer(wanted, turn, { ...ctx, fromOffer: true, textStart: start });
+        if (friendly) return answer(wanted, turn, { ...ctx, textStart: start });
         return answer(wanted, turn, { ...ctx, prefix: [seg('heard.you_said', { text: said })] });
       }
       if (friendly && notARequest) return speak([seg('offer.declined')]);

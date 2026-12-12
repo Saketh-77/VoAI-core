@@ -111,14 +111,23 @@ export function createTaskFlows(hub) {
 
   // ---------- everything printed ----------
   async function readAll(turn, ctx) {
-    let label = hub.remembered()?.reading;
+    const known = hub.remembered();
+    let label = known?.reading;
+    let start = ctx.textStart ?? 0;
+    // One look, so a swapped strip is never read out as the old one, or without its own warning.
+    if (label?.texts?.length) {
+      hub.look(ctx.asked);
+      label = (await hub.capture()).reading;
+      if (stale(turn)) return;
+      if (hub.remembered() !== known) start = 0;
+    }
     if (!label?.texts?.length) {
       hub.look(ctx.asked);
       const read = await hub.readWithBudget(turn);
       if (stale(turn)) return;
       label = read.reading;
     }
-    const { segments, next } = textAnswer(label, ctx.textStart ?? 0);
+    const { segments, next } = textAnswer(label, start);
     await hub.deliver({ intent: 'identify', aspect: 'text', medicine: true, segments }, label, turn, ctx);
     if (stale(turn) || state.risk || next === null || hub.questionsWaiting()) return;
     const more = await hub.words([seg('text.more')]);

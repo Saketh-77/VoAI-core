@@ -56,7 +56,7 @@ test('Counted in the background with the label, answered from memory with the ex
   const reads = t.captures();
   t.clear();
   await t.hear('How many are left?');
-  assert.equal(t.captures(), reads, 'no new read');
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.match(t.said[0].text, /holds 10\. I can see 2 used, so 8 should be left/);
 });
 
@@ -86,13 +86,13 @@ test('Used pockets, pack size on the one silent read: worked out with no request
   assert.ok(!said(t, /Show me the side/), t.text());
 });
 
-test('Label read earlier: its warning comes first and the label is not read again', async () => {
+test('Label read earlier: its warning comes first, after one look', async () => {
   const t = setup({ readings: [expired()], counts: [{ count: 4 }] });
   await t.hear('What is this tablet?');
   const reads = t.captures();
   t.clear();
   await t.hear('How many are left?');
-  assert.equal(t.captures(), reads);
+  assert.equal(t.captures(), reads + 1, 'one look');
   assert.match(t.said[0].text, /expired/);
   assert.match(t.text(), /I can see 4 tablets/);
 });
