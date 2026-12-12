@@ -59,6 +59,14 @@ The system SHALL not take a "yes" or "okay" from a different person as the answe
 - **WHEN** A is asked and A says "yes"
 - **THEN** it is confirmed
 
+#### Scenario: Another's okay while the medicine moves
+- **WHEN** B says "okay" while the app waits for A to move the medicine
+- **THEN** the label is read again and the question that follows is still A's
+
+#### Scenario: Okay while the count waits
+- **WHEN** someone says "okay" while the app waits to count again
+- **THEN** the count goes on
+
 #### Scenario: Voice not known
 - **WHEN** a "yes" carries no tag
 - **THEN** it counts as it does for one person

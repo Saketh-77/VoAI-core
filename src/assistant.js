@@ -8,7 +8,7 @@ import { evaluate, isMedicalAdvice } from './safety.js';
 import { classify } from './expiry.js';
 import { blankView } from './contract.js';
 import { play } from './haptics.js';
-import { createTurns } from './turns.js';
+import { createTurns, isUrgent } from './turns.js';
 import { emptyReading } from './label.js';
 import { createAgentClient } from './agent-client.js';
 import { createLabelSession } from './label-session.js';
@@ -290,7 +290,10 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
 
   async function safety(intent, turn, ctx) {
     if (intent.aspect === 'emergency') {
-      const opened = ports.dial('108');
+      let opened = false;
+      try {
+        opened = ports.dial('108');
+      } catch { /* the instruction is spoken whatever the dialer does */ }
       return urgent('emergency', [seg('safety.emergency'), seg(opened ? 'dial.trying' : 'dial.manual')], turn, ctx);
     }
     if (intent.aspect === 'unwell') return urgent('unwell', [seg('help.unwell')], turn, ctx);
@@ -514,8 +517,9 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     // question is a request even when no keyword rule knows it.
     const shelved = shelfQuestion(intent, decision, said);
     const notARequest = !shelved && ['unknown', 'yes', 'no', 'acknowledge'].includes(intent.name);
+    const forHelp = isUrgent(intent); // "yes, chest pain" is a call for help, not an answer
     if (state.risk) {
-      if (state.risk.asked && !hub.otherVoice() && (yes ?? confirmsRisk(said))) {
+      if (!forHelp && state.risk.asked && !hub.otherVoice() && (yes ?? confirmsRisk(said))) {
         state.risk = null;
         state.unclear = 0;
         show({ screen: '1' });
@@ -530,7 +534,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (state.offer) {
       const { aspect, friendly, start } = state.offer;
       state.offer = null;
-      if (!hub.otherVoice() && (yes ?? agrees(said))) {
+      if (!forHelp && !hub.otherVoice() && (yes ?? agrees(said))) {
         state.unclear = 0;
         const wanted = aspect === 'dose' ? { name: 'dose', aspect: null } : { name: 'identify', aspect };
         if (friendly) return answer(wanted, turn, { ...ctx, fromOffer: true, textStart: start });
@@ -559,8 +563,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (intent.name === 'unknown' || intent.name === 'yes') return unclear(said, turn);
 
     // Nothing may come before an emergency or "I feel unwell" instruction.
-    const isUrgent = intent.name === 'safety' && ['emergency', 'unwell'].includes(intent.aspect);
-    if (state.unclear && !isUrgent) ctx.prefix = [seg('heard.you_said', { text: said.replace(/[.?!]+$/, '') })];
+    if (state.unclear && !forHelp) ctx.prefix = [seg('heard.you_said', { text: said.replace(/[.?!]+$/, '') })];
     state.unclear = 0;
     state.task = null;
     state.paused = null;

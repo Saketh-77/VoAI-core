@@ -17,7 +17,7 @@ const isReply = (said) => Boolean(isConfirm(said) || acknowledgement(said))
 const goesFirst = (said) => ['identify', 'dose', 'safety'].includes(route(said).name);
 
 // Only these, and commands, may stop an answer.
-const isUrgent = ({ name, aspect }) => name === 'safety' && ['emergency', 'unwell'].includes(aspect);
+export const isUrgent = ({ name, aspect }) => name === 'safety' && ['emergency', 'unwell'].includes(aspect);
 
 export function createTurns(hub, respond) {
   const { ports, state } = hub;
@@ -107,6 +107,11 @@ export function createTurns(hub, respond) {
     tag();
     // A yes from another voice does not answer what one person was asked. An untagged one counts.
     if (answering && speaker && asking()?.speaker && speaker !== asking().speaker) return undefined;
+    // An "okay" nobody was asked for: it means "read again now" for whoever is being helped, or nothing at all.
+    if (answering && !asking()) {
+      if (state.task) entry.speaker = serving;
+      else if (moving === state.turn) return undefined; // the wait for the medicine to move goes on
+    }
     if (busy !== state.turn || moving === state.turn) return takeNow(entry);
     if (!said) return undefined;
     if (answering) {

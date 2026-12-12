@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { setup, reading, expired, noExpiry } from '../src/testing.js';
+import { GOOD_QUALITY, setup, reading, expired, noExpiry } from '../src/testing.js';
 import { parseCommand } from '../src/intent.js';
 
 const EXPIRY = 'When does it expire?';
@@ -380,4 +380,24 @@ test("Another voice's longer sentence", async () => {
   await t.hear('What is the dosage?', A);
   await t.hear(chatter, A);
   assert.equal(t.view().screen, '1', 'the person asked may say it at length');
+});
+
+test('Okay while the count waits', async () => {
+  const t = setup({ counts: [{ count: null, why: 'blur' }, { count: 6 }] });
+  t.duringNextWait(() => t.hear('okay'));
+  await t.hear(COUNT, A);
+  assert.equal(count(t, /6 tablets/), 1);
+});
+
+test("Another's okay while the medicine moves", async () => {
+  const t = setup();
+  let moved = false; // unreadable until the medicine has been moved
+  t.ports.capture = async () => (t.advance(2000), { reading: reading(moved ? { dosage: 'Dosage: 1' } : { name: null, expiry: null }), quality: GOOD_QUALITY });
+  t.duringNextWait(async () => { moved = true; await t.hear('okay', B); });
+  await t.hear('What is the dosage?', A);
+  assert.equal(t.view().risk, true, 'read after the okay');
+  await t.hear('yes', B);
+  assert.equal(t.view().risk, true, 'B was not asked');
+  await t.hear('yes', A);
+  assert.equal(t.view().screen, '1');
 });

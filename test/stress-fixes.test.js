@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand, route } from '../src/intent.js';
 import { isEcho } from '../src/echo.js';
+import { setup, reading } from '../src/testing.js';
 
 test('Said politely', () => {
   for (const said of ['please stop', 'Stop please.', 'ok stop', 'okay, stop', 'stop talking', 'be quiet', 'quiet']) {
@@ -30,4 +31,46 @@ test('Stop while it says stop', () => {
   const reading = 'Stop use if rash occurs.';
   for (const said of ['stop', 'please stop', 'wait']) assert.equal(isEcho(said, `${reading} please wait`), false, said);
   assert.equal(isEcho('stop use if rash occurs', reading), true, 'the app hearing its own sentence');
+});
+
+const DOSED = () => reading({ dosage: 'Dosage: 1' });
+const HELP = /108/;
+
+test('Yes with an emergency', async () => {
+  for (const said of ['yes chest pain', 'yes I fainted']) {
+    for (const first of ['What is the dosage?', 'when does this expire']) { // a risk question open, then an offer open
+      const t = setup({ readings: [DOSED()] });
+      await t.hear(first);
+      await t.hear(said);
+      assert.deepEqual(t.dialled, ['108'], `${said} after ${first}`);
+    }
+  }
+  const t = setup({ readings: [DOSED()] });
+  await t.hear('What is the dosage?');
+  t.clear();
+  await t.hear('haan chakkar');
+  assert.match(t.text(), /doctor/i);
+});
+
+test('Wording that arrives late', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  const tick = async () => { for (let i = 0; i < 5; i += 1) await new Promise(setImmediate); };
+  const agent = { decide: async () => ({ action: { name: 'read_medicine', args: { topic: 'expiry', medicine: 'Crocin 500' } } }), word: async () => { await gate; return null; } };
+  const t = setup({ agent });
+  const first = t.hear('when does crocin expire');
+  await tick();
+  await t.hear('I cannot breathe');
+  release();
+  await first;
+  await tick();
+  assert.match(t.said.at(-1).text, HELP, 'nothing is said after the emergency');
+  assert.equal(t.view().dial, '108', 'and its screen stays');
+});
+
+test('A dialer that fails', async () => {
+  const t = setup();
+  t.ports.dial = () => { throw new Error('no phone'); };
+  await t.hear('I cannot breathe');
+  assert.match(t.text(), HELP);
 });
