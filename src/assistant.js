@@ -515,7 +515,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     const shelved = shelfQuestion(intent, decision, said);
     const notARequest = !shelved && ['unknown', 'yes', 'no', 'acknowledge'].includes(intent.name);
     if (state.risk) {
-      if (state.risk.asked && (yes ?? confirmsRisk(said))) {
+      if (state.risk.asked && !hub.otherVoice() && (yes ?? confirmsRisk(said))) {
         state.risk = null;
         state.unclear = 0;
         show({ screen: '1' });
@@ -530,7 +530,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (state.offer) {
       const { aspect, friendly, start } = state.offer;
       state.offer = null;
-      if (yes ?? agrees(said)) {
+      if (!hub.otherVoice() && (yes ?? agrees(said))) {
         state.unclear = 0;
         const wanted = aspect === 'dose' ? { name: 'dose', aspect: null } : { name: 'identify', aspect };
         if (friendly) return answer(wanted, turn, { ...ctx, fromOffer: true, textStart: start });

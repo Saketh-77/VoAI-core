@@ -363,3 +363,21 @@ test('Untagged among tagged', async () => {
 test('Tag documented', () => {
   assert.match(readFileSync(new URL('../docs/host-ports.md', import.meta.url), 'utf8'), /`speaker`/);
 });
+
+test('Full of other talk', async () => {
+  const t = await session(WHAT, [[AROUND, {}], [ROOM, {}], [AROUND, {}], [EXPIRY, {}]]);
+  assert.equal(count(t, FULL), 1);
+  assert.deepEqual(answered(t), ['expiry', AROUND, ROOM]);
+});
+
+test("Another voice's longer sentence", async () => {
+  const chatter = 'haan bhai mujhe sab samajh aa gaya match ka';
+  const agent = { decide: async ({ text }) => (text === chatter ? { action: { name: 'answer_question', args: { answer: 'yes' } } } : null) };
+  const t = setup({ ...dose, agent });
+  await t.hear('What is the dosage?', A);
+  await t.hear(chatter, B);
+  assert.equal(t.said.filter((s) => /^Okay\b/.test(s.text)).length, 0, 'not confirmed');
+  await t.hear('What is the dosage?', A);
+  await t.hear(chatter, A);
+  assert.equal(t.view().screen, '1', 'the person asked may say it at length');
+});

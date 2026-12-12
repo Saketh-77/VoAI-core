@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Questions are answered in turn
-The system SHALL keep a question heard while an answer is being worked out or spoken, and finish that answer before the next. It SHALL keep a queue for each person, of at most three, and SHALL say so when a person asks more.
+The system SHALL keep a question heard while an answer is being worked out or spoken, and finish that answer before the next. It SHALL keep a queue for each person, of at most three, and SHALL say so when a person asks more. A question about the medicine, its expiry or its pill count SHALL take the place of the newest other one instead of being turned away.
 
 #### Scenario: Asked while speaking
 - **WHEN** the user asks the expiry while the name is being spoken
@@ -14,6 +14,10 @@ The system SHALL keep a question heard while an answer is being worked out or sp
 #### Scenario: More than three
 - **WHEN** one person asks a fourth question while three of theirs are waiting
 - **THEN** the system says once, after the current answer, that it holds only three, and does not answer the fourth
+
+#### Scenario: Full of other talk
+- **WHEN** three other things are waiting and the user asks when the medicine expires
+- **THEN** the expiry is kept and answered, and the newest of the others is not
 
 #### Scenario: A queue for each person
 - **WHEN** one person has three questions waiting and another asks one
@@ -45,6 +49,10 @@ The system SHALL not take a "yes" or "okay" from a different person as the answe
 
 #### Scenario: Another voice says yes
 - **WHEN** A is asked "Do you understand the risk?" and B says "yes"
+- **THEN** it is not confirmed
+
+#### Scenario: Another voice's longer sentence
+- **WHEN** A is asked, and B says a longer sentence that the conversation model takes as a yes
 - **THEN** it is not confirmed
 
 #### Scenario: The person asked says yes

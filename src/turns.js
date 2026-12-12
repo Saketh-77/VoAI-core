@@ -24,6 +24,7 @@ export function createTurns(hub, respond) {
   const questionsQueue = []; // { utterance, speaker }
   let current = null; // whose queue is being worked through
   let serving = null; // who asked for the turn that ran last: a question it asked is theirs
+  let heard = null; // the voice of that turn, when it could be told
   let reply = null; // a yes or okay held for the question it answers
   let overflow = false; // more was asked than can be held, and that is still to be said
   let busy = null; // the turn working out or speaking an answer
@@ -56,9 +57,10 @@ export function createTurns(hub, respond) {
     }
   }
 
-  function take({ utterance, speaker }) {
+  function take({ utterance, speaker, voice }) {
     tag();
     serving = speaker;
+    heard = voice;
     const turn = (state.turn += 1);
     ports.stopSpeaking();
     stop(ports);
@@ -96,7 +98,7 @@ export function createTurns(hub, respond) {
     const name = parseCommand(said);
     // Switching the phone view must not cancel anything that is running.
     if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
-    const entry = { utterance, speaker: speaker ?? current }; // no tag: the person being served
+    const entry = { utterance, speaker: speaker ?? current, voice: speaker }; // no tag: the person being served
     if (name || isUrgent(route(said))) {
       dropQueue();
       return takeNow(entry);
@@ -114,8 +116,15 @@ export function createTurns(hub, respond) {
       if (state.risk ? state.risk.asked : state.offer) reply = { entry, asked: asking() };
       return undefined;
     }
-    if (questionsQueue.filter((e) => e.speaker === entry.speaker).length < MAX_WAITING) questionsQueue.push(entry);
-    else overflow = true;
+    const mine = questionsQueue.filter((e) => e.speaker === entry.speaker);
+    if (mine.length >= MAX_WAITING) {
+      overflow = true;
+      // A medicine question is not turned away for other talk: it takes the place of the newest of that.
+      const other = goesFirst(said) && mine.findLast((e) => !goesFirst(e.utterance.text));
+      if (!other) return undefined;
+      questionsQueue.splice(questionsQueue.indexOf(other), 1);
+    }
+    questionsQueue.push(entry);
     return undefined;
   }
 
@@ -127,5 +136,8 @@ export function createTurns(hub, respond) {
     if (moving === turn) moving = null;
   }
 
-  return { hear, whileBusy, moveWait, dropQueue, questionsWaiting: () => questionsQueue.length > 0 };
+  // What is being answered was said by someone other than the person the open question was put to.
+  const otherVoice = () => Boolean(asking()?.speaker && heard && heard !== asking().speaker);
+
+  return { hear, whileBusy, moveWait, dropQueue, otherVoice, questionsWaiting: () => questionsQueue.length > 0 };
 }
