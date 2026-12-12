@@ -46,7 +46,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     pinned: false, // set once the user names a language: no automatic switching after that
     speechLang: null, // the language speech recognition is set to; null while it detects automatically
     spoken: lang, // the language the user speaks; lang is the one we answer in, which is Hindi when the spoken one cannot be voiced
-    told: new Set(), // spoken languages already told that Hindi stands in
+    toldFallback: new Set(), // spoken languages already told that Hindi stands in
     notice: '', // that notice, waiting to be spoken in front of the next answer (one voice request, not two)
     holdNotice: false, // true on a turn whose answer is urgent: nothing goes in front of it
     risk: null, // { text, view, name, asked, reasked }
@@ -398,7 +398,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (name === 'start_over') {
       Object.assign(state, {
         risk: null, unclear: 0, offer: null, task: null, paused: null, history: [], label: null,
-        lastLabel: null, memory: [], cloudHistory: { scene: [], general: [] }, followUp: null, told: new Set(), notice: '', dialog: [],
+        lastLabel: null, memory: [], cloudHistory: { scene: [], general: [] }, followUp: null, told: new Set(), toldFallback: new Set(), notice: '', dialog: [],
         shelf: new Map(),
       });
       return show({ screen: '1' }, { remember: false });
@@ -441,8 +441,8 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     state.spoken = spoken;
     state.lang = replyLanguage(spoken);
     await loadReplyText(state.lang);
-    if (state.lang === spoken || state.told.has(spoken)) return [];
-    state.told.add(spoken);
+    if (state.lang === spoken || state.toldFallback.has(spoken)) return [];
+    state.toldFallback.add(spoken);
     return [seg('lang.fallback')];
   }
 

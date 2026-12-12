@@ -5,11 +5,11 @@
 
 ## Design decisions
 
-### D1. Two names for two things (Proposed)
+### D1. Two names for two things (Agreed)
 `state.toldFallback: Set<language>   state.told: Set<topic>`
 Each set has one job. Rejected: keeping one set and having `newStrip()` delete only the three topics, which leaves two meanings in one place.
 
-### D2. The notice lasts for the session (Proposed)
+### D2. The notice lasts for the session (Agreed)
 `newStrip: told = {}   start over: told = {}, toldFallback = {}`
 A new strip is the same person listening. "Start over" may be a new person.
 

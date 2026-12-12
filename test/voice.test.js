@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { route, namedLanguage } from '../src/intent.js';
-import { setup } from '../src/testing.js';
+import { setup, reading } from '../src/testing.js';
 
 test('naming a language as Sarvam actually writes it, in auto and pinned modes', () => {
   const said = {
@@ -178,4 +178,22 @@ test('Naming a language with no voice: recognition follows, replies are Hindi', 
   assert.equal(t.view().lang, 'hi');
   assert.deepEqual(t.speechLanguages, ['ur']);
   assert.match(t.said.at(-1).text, /मैं आपकी भाषा समझता हूँ/);
+});
+
+const NOTICE = /मैं आपकी भाषा समझता हूँ/;
+const notices = (t) => t.said.filter((s) => NOTICE.test(s.text)).length;
+
+test('Not repeated after a new strip', async () => {
+  const t = setup({ readings: [reading(), reading({ name: 'Crocin' })] });
+  for (let i = 0; i < 3; i += 1) await t.hear('یہ گولی کون سی ہے', BASE('ur-IN'));
+  assert.match(t.text(), /Crocin/, 'the second strip was seen');
+  assert.equal(notices(t), 1);
+});
+
+test('Said again after start over', async () => {
+  const t = setup();
+  await t.hear('یہ گولی کون سی ہے', BASE('ur-IN'));
+  await t.hear('start over');
+  await t.hear('یہ گولی کون سی ہے', BASE('ur-IN'));
+  assert.equal(notices(t), 2);
 });
