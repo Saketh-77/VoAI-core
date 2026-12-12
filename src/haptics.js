@@ -15,9 +15,9 @@ export const HAPTICS = {
   distance: pattern([pulse(25)], { everyMs: 500 }),
   turn_over: pattern([pulse(60, 80), pulse(60)]),
   several: pattern([pulse(40, 80), pulse(40)]),
-  caution: pattern([pulse(100, 100), pulse(100)]),
+  caution: pattern([pulse(100, 100), pulse(100, 100), pulse(100)]),
   stuck: pattern([pulse(300)]),
-  expired: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
+  expired: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
   count: pattern([pulse(40, 250)]), // one tap; patternOf repeats it for each pill
 };
 
