@@ -21,6 +21,10 @@ The core SHALL define the name and pattern of every cue, and offer them to every
 - **WHEN** the count cue is built for a number from 1 to 10
 - **THEN** it has that many taps
 
+#### Scenario: Warnings
+- **WHEN** the missing-expiry caution or the expired warning is played
+- **THEN** three or four buzzes are felt, four for expired
+
 ### Requirement: Cues follow the answer
 The core SHALL ask the app to play the cue that belongs to what it is saying: expired medicine, a missing expiry date, how to move the strip, giving up, and a reliable pill count.
 
