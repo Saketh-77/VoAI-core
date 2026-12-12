@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCommand, route } from '../src/intent.js';
+import { isEcho } from '../src/echo.js';
 
 test('Said politely', () => {
   for (const said of ['please stop', 'Stop please.', 'ok stop', 'okay, stop', 'stop talking', 'be quiet', 'quiet']) {
@@ -23,4 +24,10 @@ test('Ordinary questions stay ordinary', () => {
   for (const said of ['when does this expire', 'is this for the heart', 'how many are left', 'is this safe for a sore throat']) {
     assert.notEqual(route(said).aspect, 'emergency', said);
   }
+});
+
+test('Stop while it says stop', () => {
+  const reading = 'Stop use if rash occurs.';
+  for (const said of ['stop', 'please stop', 'wait']) assert.equal(isEcho(said, `${reading} please wait`), false, said);
+  assert.equal(isEcho('stop use if rash occurs', reading), true, 'the app hearing its own sentence');
 });

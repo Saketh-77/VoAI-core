@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Some words cut in at once
-The system SHALL act at once on emergency and unwell words, on commands, and on "stop" or "wait" in any voiced language, stopping the voice and dropping the waiting questions. In English it SHALL also take the usual polite and short ways of asking for quiet. Changing between the camera and the answer view SHALL cancel nothing.
+The system SHALL act at once on emergency and unwell words, on commands, and on "stop" or "wait" in any voiced language, stopping the voice and dropping the waiting questions. In English it SHALL also take the usual polite and short ways of asking for quiet. A stop word heard on its own SHALL not be taken for the app's own voice. Changing between the camera and the answer view SHALL cancel nothing.
 
 #### Scenario: Emergency
 - **WHEN** the user says they cannot breathe during an answer
@@ -26,6 +26,10 @@ The system SHALL act at once on emergency and unwell words, on commands, and on 
 #### Scenario: Camera view
 - **WHEN** the user says "show camera" during an answer with a question waiting
 - **THEN** the answer goes on and the question is still answered
+
+#### Scenario: Stop while it says stop
+- **WHEN** the user says "stop" while the app reads a sentence that contains the word
+- **THEN** it is taken as the user's
 
 #### Scenario: Said politely
 - **WHEN** the user says "please stop" or "be quiet"

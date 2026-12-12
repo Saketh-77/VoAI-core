@@ -15,6 +15,7 @@ sentence --> intent.js (keyword rules) --> assistant.js
 
 ## Low-level component design
 - `src/intent.js`: the stop command's phrases.
+- `src/echo.js`: a stop word alone is never echo.
 
 ## Data contracts
 No change.
