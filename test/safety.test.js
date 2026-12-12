@@ -185,11 +185,11 @@ test('a yes said while the risk question is still loading does not confirm', asy
   const first = t.hear('What is the dosage?');
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(t.view().risk, false, 'the question is not on screen before it starts');
-  t.keepLoading(null);
   t.clear();
   await t.hear('yes');
+  t.finishLoading();
   await first;
-  assert.deepEqual(t.said.map((s) => s.text), ['Do you understand the risk?'], 'it asks instead of confirming');
+  assert.deepEqual(t.said.map((s) => s.text), [], 'the question plays on; nothing is confirmed');
   assert.equal(t.view().risk, true);
   await t.hear('yes');
   assert.equal(t.view().screen, '1');

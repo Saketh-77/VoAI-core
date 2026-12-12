@@ -139,6 +139,7 @@ const COMMANDS = {
   next: ['next', 'आगे', 'తదుపరి', 'ಮುಂದೆ', ...W.commands.next],
   show_camera: ['show camera', 'कैमरा दिखाओ', 'కెమెరా చూపించు', 'ಕ್ಯಾಮೆರಾ ತೋರಿಸಿ', ...W.commands.show_camera],
   back_to_answer: ['back to answer', 'जवाब पर वापस', 'సమాధానానికి వెనుకకు', 'ಉತ್ತರಕ್ಕೆ ಹಿಂದೆ', ...W.commands.back_to_answer],
+  stop: ['stop', 'wait', 'stop it', 'रुको', 'रुकिए', 'रुक जाओ', 'ruko', 'ఆగు', 'ఆగండి', 'aagu', 'ನಿಲ್ಲಿಸಿ', 'ನಿಲ್ಲಿಸು', 'ನಿಲ್ಲಿ', ...W.commands.stop],
   take_photo: ['take photo', 'take a photo', 'take picture', 'take a picture', 'फोटो लो', 'ఫోటో తీయి', 'ಫೋಟೋ ತೆಗೆಯಿರಿ', ...W.commands.take_photo],
 };
 

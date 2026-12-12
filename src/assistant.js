@@ -7,7 +7,8 @@ import { loadReplyText, renderSegments } from './templates.js';
 import { evaluate, isMedicalAdvice } from './safety.js';
 import { classify } from './expiry.js';
 import { blankView } from './contract.js';
-import { play, stop } from './haptics.js';
+import { play } from './haptics.js';
+import { createTurns } from './turns.js';
 import { emptyReading } from './label.js';
 import { createAgentClient } from './agent-client.js';
 import { createLabelSession } from './label-session.js';
@@ -17,7 +18,6 @@ import { createTaskFlows } from './task-flows.js';
 import { createShelfAnswers } from './shelf-answers.js';
 import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, approxFrom, composeMedicine, saidTaken, expiryMissing } from './answers.js';
 
-const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 const MEMORY_SIZE = 20;
 const TASK_SCREENS = ['reading', '2', '3', '4', '5', '5b', '5c'];
 const OWN_CAMERA = ['2', '5', '5b', '5c']; // these already show the camera and their own progress
@@ -243,7 +243,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
           : COUNT_REQUEST_FOR[result?.problem]?.() ?? COUNT_REQUEST_FOR[result?.why]?.() ?? { cue: 'show_strip', segments: [seg('count.show_strip')] };
       await prompt(request.segments, { screen: '5', tone: 'blur', asked: ctx.asked, cue: request.cue }, COUNT_HAPTIC[request.cue]);
       if (stale(turn)) return;
-      await ports.sleep(MOVE_WAIT_MS);
+      await hub.moveWait();
       if (stale(turn)) return;
       if (needTotal) await capture(); // the pack size joins the remembered label
       else result = await countOnce();
@@ -395,6 +395,14 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const taskOpen = () => Boolean(state.risk || state.task || (!state.view.final && ['reading', '2', '5', '5b', '5c', '5d'].includes(state.view.screen)));
 
   async function command(name, turn) {
+    hub.dropQueue(); // also when it is the model that heard the command
+    if (name === 'stop') {
+      state.task = null;
+      state.offer = null;
+      // Not left on a screen that says work is going on. An answer, and an unanswered risk question, stay.
+      if (OWN_CAMERA.includes(state.view.screen) || state.view.screen === 'reading') show({ screen: '1' }, { remember: false });
+      return;
+    }
     if (name === 'start_over') {
       Object.assign(state, {
         risk: null, unclear: 0, offer: null, task: null, paused: null, history: [], label: null,
@@ -469,17 +477,9 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (task && state.task === task && !stale(turn)) return retry(task, turn);
   }
 
-  async function hear({ text = '', sttLang = null, probability = null } = {}) {
-    const said = text.trim();
+  // One turn: what was said, answered. turns.js decides when it runs.
+  async function respond({ text: said, sttLang, probability }, turn) {
     const name = parseCommand(said);
-    // Switching the phone view must not cancel anything that is running.
-    if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
-
-    const turn = (state.turn += 1);
-    ports.stopSpeaking();
-    stop(ports);
-    state.cancelTimer?.();
-    state.cancelTimer = null;
     if (name) return command(name, turn);
 
     const named = route(said);
@@ -496,7 +496,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
         ports.setSpeechLanguage?.(state.spoken);
       }
       // Said at the front of the answer, in the same voice request: a request of its own would delay the answer.
-      if (notice.length) state.notice = renderSegments(notice, state.lang);
+      if (notice.length) state.notice = [state.notice, renderSegments(notice, state.lang)].filter(Boolean).join(' ');
     }
 
     // Help comes first: emergency and unwell words never wait for the model.
@@ -574,9 +574,10 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   }
 
   Object.assign(hub, { MEDICINE_ASPECTS, deliver, finishMedicine, look });
+  Object.assign(hub, createTurns(hub, respond));
 
   return {
-    hear,
+    hear: hub.hear,
     allowCloud,
     say: (id) => speak([seg(id)]),
     view: () => state.view,

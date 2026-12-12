@@ -16,8 +16,8 @@ The system SHALL keep a question heard while an answer is being worked out or sp
 - **THEN** the system says once, after the current answer, that it holds only three, and does not answer the fourth
 
 #### Scenario: No offer while waiting
-- **WHEN** an answer ends while questions are waiting
-- **THEN** no follow-up offer is made
+- **WHEN** a question is already waiting as an answer is put together
+- **THEN** that answer carries no follow-up offer, and none follows it
 
 ### Requirement: Some words cut in at once
 The system SHALL act at once on emergency and unwell words, on commands, and on "stop" or "wait" in any voiced language, stopping the voice and dropping the waiting questions. Changing between the camera and the answer view SHALL cancel nothing.
@@ -37,6 +37,10 @@ The system SHALL act at once on emergency and unwell words, on commands, and on 
 #### Scenario: Command
 - **WHEN** the user says "start over" during an answer
 - **THEN** it starts over at once and no waiting question is answered
+
+#### Scenario: Stop while reading
+- **WHEN** the user says "stop" while the label is being read
+- **THEN** the reading is dropped and the app goes back to the start screen
 
 #### Scenario: Camera view
 - **WHEN** the user says "show camera" during an answer with a question waiting

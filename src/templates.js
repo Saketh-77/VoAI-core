@@ -130,6 +130,7 @@ const en = {
   'cloud.no_key': 'Cloud key is not set.',
   'finish.first': "Let's finish this first.",
   'paused': 'No problem. Take your time.',
+  'queue.full': 'I can hold only three questions. Please ask the others after these.',
   'lang.changed': 'Okay, I will speak English.',
   'lang.fallback': 'I understand your language, but for now I will answer in Hindi.',
   'torch.unavailable': 'The torch is unavailable on this device.',

@@ -17,7 +17,7 @@ export function createOffers(hub) {
   // The offer that can join this answer's reply: what the medicine is, then the expiry. The count offer has to
   // wait for the count, so it stays a reply of its own (offerNext).
   function readyOffer(draft, verdict, label, count) {
-    if (state.risk || state.task || verdict.expired === true || verdict.requiresConfirmation) return null;
+    if (state.risk || state.task || hub.questionsWaiting() || verdict.expired === true || verdict.requiresConfirmation) return null;
     const told = new Set(state.told);
     noteTold(told, draft, label, count);
     const available = { all: Boolean(label?.name), expiry: Boolean(label?.expiry) };
@@ -30,7 +30,7 @@ export function createOffers(hub) {
   // because a strip model happens to be set up: that offer led to "Please show me the entire strip".
   async function offerNext(label, turn) {
     const verdict = state.lastVerdict;
-    const blocked = () => stale(turn) || state.risk || state.task;
+    const blocked = () => stale(turn) || state.risk || state.task || hub.questionsWaiting();
     if (blocked() || !verdict || verdict.expired === true || verdict.requiresConfirmation) return;
     const available = { all: Boolean(label?.name), expiry: Boolean(label?.expiry) };
     let next = ['all', 'expiry'].find((aspect) => available[aspect] && !state.told.has(aspect));

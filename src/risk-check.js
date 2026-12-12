@@ -14,12 +14,13 @@ export function createRiskCheck(hub) {
     const begun = () => {
       if (stale(turn) || state.risk !== risk) return;
       risk.asked = true;
+      risk.heardTurn = turn;
       update({ risk: true });
     };
     const result = await hub.speak([seg(id, { name: risk.name })], begun);
     if (stale(turn) || result === 'cancelled' || state.risk !== risk) return;
     begun(); // if it could not be spoken, the question is still on screen
-    state.cancelTimer = ports.timer(RISK_WAIT_MS, () => repeatRisk());
+    state.cancelTimer = ports.timer(RISK_WAIT_MS, () => hub.whileBusy(state.turn, repeatRisk));
   }
 
 
