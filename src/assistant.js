@@ -21,13 +21,11 @@ import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, ap
 const MEMORY_SIZE = 20;
 const TASK_SCREENS = ['reading', '2', '3', '4', '5', '5b', '5c'];
 const OWN_CAMERA = ['2', '5', '5b', '5c']; // these already show the camera and their own progress
-
 const DIALOG_SIZE = 12; // turns of the conversation the agent sees when deciding
 const CLOUD_HISTORY = 4; // cloud questions and answers kept per task
 const AFTER_SPEECH_MS = 150; // silence between a sentence and the cue that follows it
 // The cue for each request made while counting; the others have none.
 const COUNT_HAPTIC = { count_clear_side: 'turn_over', show_print: 'turn_over', one_strip: 'several' };
-// Not reworded: a countdown timed to the camera, and replies that are already someone's own words.
 
 // What to ask for when no count was found, by why (pill-count-flow). Each says what can help; with no why the
 // request is for the entire strip, as before.
@@ -86,15 +84,18 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const sayText = (text, onStart) => {
     remember('assistant', text);
     ports.using('spoken_replies');
-    const held = state.holdNotice || text.startsWith(renderSegments([seg('warn.expired')], state.lang));
+    const warning = renderSegments([seg('warn.expired')], state.lang);
+    const held = state.holdNotice || text.startsWith(warning);
     const notice = held ? '' : state.notice;
     state.notice = held ? state.notice : '';
     const said = ports.say(notice ? `${notice} ${text}` : text, state.lang, onStart);
     // Cut off before it was heard: the notice goes in front of the next answer instead.
-    return notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
+    const spoken = notice ? Promise.resolve(said).then((result) => { if (result === 'cancelled' && !state.notice) state.notice = notice; return result; }) : said;
+    return text.includes(warning) ? hub.heardOut(spoken) : spoken;
   };
   // A cue and its silence, then the sentence. Not said if the user spoke during the cue.
   const sayCued = async (text, cue, turn = state.turn) => {
+    if (cue === 'expired') state.warning = turn;
     if (cue && ports.haptic) {
       await play(ports, cue);
       if (stale(turn)) return 'cancelled';
@@ -117,6 +118,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   async function deliver(draft, label, turn, { asked = null, prefix = [], count = null, offering = false } = {}) {
     const announce = draft.medicine && state.switchedTurn === turn; // only on the turn the switch was found
     const verdict = evaluate(announce ? { ...draft, segments: [seg('strip.different'), ...draft.segments] } : draft, label, today());
+    if (verdict.expired === true) state.warning = turn; // from before the wording: the warning is on its way
     const offer = offering ? readyOffer(draft, verdict, label, count) : null;
     const offerSegment = offer ? seg(`confirm.${offer}`) : null;
     const lead = verdict.plan.segments.findIndex((s) => s.id === 'warn.expired') + 1; // nothing goes in front of the warning
@@ -590,7 +592,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   return {
     hear: hub.hear,
     allowCloud,
-    say: (id) => speak([seg(id)]),
+    say: (id) => (state.warning === state.turn ? Promise.resolve() : speak([seg(id)])),
     view: () => state.view,
     memorySize: () => state.memory.length,
   };

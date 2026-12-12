@@ -6,6 +6,7 @@ The user's rule, 2026-12-12: an expired warning always takes precedence. A stres
 ## What changes
 - One look before any answer about the strip in hand that used to come from memory alone.
 - Nothing is spoken ahead of the expired warning except a call for help.
+- Only an emergency cuts the warning off.
 
 This replaces the earlier rule that such answers come "without reading the camera". Six tests that asserted it now assert one look.
 

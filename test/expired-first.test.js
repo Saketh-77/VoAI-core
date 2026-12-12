@@ -83,3 +83,125 @@ test('Swapped strip and a count not yet known', async () => {
     assert.doesNotMatch(t.text(), /Dolo/, 'nothing of the old strip');
   }
 });
+
+// ---------- only an emergency cuts the warning off (safety-rules "The expired warning is heard to the end") ----------
+const tick = async () => { for (let i = 0; i < 8; i += 1) await new Promise(setImmediate); };
+const RISK = /Do you understand the risk\?/;
+const count = (t, pattern) => t.said.filter((s) => pattern.test(s.text)).length;
+
+// The warning is being spoken until finish(); stops() counts how often the voice was cut while it was.
+function warningSpeaking(t) {
+  const say = t.ports.say;
+  let done = null;
+  let stops = 0;
+  t.ports.say = (text, ...rest) => {
+    const result = say(text, ...rest);
+    if (done || !text.includes('Warning: this has expired')) return result;
+    return new Promise((resolve) => { done = (how) => { done = () => {}; resolve(how); }; });
+  };
+  let speaking = true;
+  t.ports.stopSpeaking = () => { if (speaking && done) { stops += 1; done('cancelled'); speaking = false; } };
+  return { stops: () => stops, finish: async () => { speaking = false; done('end'); await tick(); } };
+}
+
+async function during(words, options = {}) {
+  const t = setup({ readings: [expired()], ...options });
+  const voice = warningSpeaking(t);
+  const first = t.hear('when does this expire');
+  await tick();
+  for (const said of words) t.hear(said);
+  await tick();
+  return { t, voice, first };
+}
+
+test('Stop waits for the warning', async () => {
+  for (const said of ['stop', 'please stop', 'wait', 'रुको', 'start over', 'later']) {
+    const { t, voice, first } = await during([said]);
+    assert.equal(voice.stops(), 0, said);
+    await voice.finish();
+    await first;
+    assert.equal(count(t, RISK), 0, `${said}: runs as soon as the warning ends`);
+  }
+});
+
+test('Unwell waits for the warning', async () => {
+  const { t, voice, first } = await during(['I feel dizzy', 'stop']);
+  assert.equal(voice.stops(), 0);
+  await voice.finish();
+  await first;
+  assert.equal(count(t, /contact a doctor|doctor/i) > 0, true, t.text());
+});
+
+test('An emergency cuts the warning', async () => {
+  const { t, voice, first } = await during(['I cannot breathe']);
+  await first;
+  assert.equal(voice.stops(), 1);
+  assert.deepEqual(t.dialled, ['108']);
+});
+
+test('A held stop does not outlive an emergency', async () => {
+  const { t, voice, first } = await during(['stop', 'I cannot breathe']);
+  await first;
+  await tick();
+  assert.equal(voice.stops(), 1);
+  assert.equal(count(t, /108/), 1, 'the emergency was said, and the held stop did not replace it');
+});
+
+test('Stop while the warning is being worded', async () => {
+  let release;
+  const gate = new Promise((resolve) => { release = resolve; });
+  let wording = false;
+  const agent = { decide: async () => ({ action: { name: 'read_medicine', args: { topic: 'identify' } } }), word: async () => { wording = true; await gate; return null; } };
+  const t = setup({ readings: [expired()], agent });
+  const first = t.hear('what is this tablet');
+  await tick();
+  assert.ok(wording, 'the answer is with the model');
+  t.hear('stop');
+  await tick();
+  release();
+  await first;
+  await tick();
+  assert.equal(count(t, /Warning: this has expired/), 1, t.text());
+});
+
+test('The repeated warning is heard out too', async () => {
+  const t = setup({ readings: [expired()] });
+  await t.hear('when does this expire');
+  const voice = warningSpeaking(t);
+  const repeat = t.fireTimers();
+  await tick();
+  await t.hear('stop');
+  assert.equal(voice.stops(), 0);
+  await voice.finish();
+  await repeat;
+});
+
+test('A button cannot talk over the warning', async () => {
+  const { t, voice, first } = await during([]);
+  const before = t.said.length;
+  await t.assistant.say('settings.sample');
+  assert.equal(t.said.length, before);
+  await voice.finish();
+  await first;
+});
+
+test('Stop cuts in again once the warning is over', async () => {
+  const t = setup({ readings: [expired()] });
+  await t.hear('when does this expire');
+  let stops = 0;
+  t.ports.stopSpeaking = () => { stops += 1; };
+  await t.hear('stop');
+  assert.equal(stops, 1);
+});
+
+test('The warning follows its vibration even when a command is said during it', async () => {
+  const t = setup({ readings: [expired()], haptics: true });
+  const sleep = t.ports.sleep;
+  let spoke = false;
+  t.ports.sleep = async (ms) => {
+    await sleep(ms);
+    if (!spoke && t.cues.length) { spoke = true; await t.hear('start over'); }
+  };
+  await t.hear('when does this expire');
+  assert.equal(count(t, /Warning: this has expired/), 1, t.text());
+});

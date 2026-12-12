@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Some words cut in at once
-The system SHALL act at once on emergency and unwell words, on commands, and on "stop" or "wait" in any voiced language, stopping the voice and dropping the waiting questions. In English it SHALL also take the usual polite and short ways of asking for quiet. A stop word heard on its own SHALL not be taken for the app's own voice. Changing between the camera and the answer view SHALL cancel nothing.
+The system SHALL act at once on emergency and unwell words, on commands, and on "stop" or "wait" in any voiced language, stopping the voice and dropping the waiting questions. While an expired warning is being spoken only an emergency stops the voice (safety-rules "The expired warning is heard to the end"). In English it SHALL also take the usual polite and short ways of asking for quiet. A stop word heard on its own SHALL not be taken for the app's own voice. Changing between the camera and the answer view SHALL cancel nothing.
 
 #### Scenario: Emergency
 - **WHEN** the user says they cannot breathe during an answer

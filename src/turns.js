@@ -29,6 +29,7 @@ export function createTurns(hub, respond) {
   let overflow = false; // more was asked than can be held, and that is still to be said
   let busy = null; // the turn working out or speaking an answer
   let moving = null; // the turn waiting for the strip to be moved
+  let after = null; // said while an expired warning was being spoken, to act on once it has been
 
   const asking = () => state.risk ?? state.offer;
 
@@ -41,6 +42,7 @@ export function createTurns(hub, respond) {
   function dropQueue() {
     questionsQueue.length = 0;
     reply = null;
+    after = null;
     overflow = false;
   }
 
@@ -52,6 +54,7 @@ export function createTurns(hub, respond) {
       // A turn that was cut in on leaves the queue to the one that cut in.
       if (turn === state.turn) {
         busy = null;
+        state.warning = null;
         await next();
       }
     }
@@ -69,7 +72,27 @@ export function createTurns(hub, respond) {
     return whileBusy(turn, () => respond(utterance, turn));
   }
 
+  function takeAfter() {
+    const entry = after;
+    after = null;
+    return takeNow(entry);
+  }
+
+  // `speaking` is the voice saying an expired warning. What waited for it runs as soon as it has been said,
+  // and the rest of the old answer does not.
+  async function heardOut(speaking) {
+    const turn = state.turn;
+    state.warning = turn;
+    const result = await speaking;
+    if (state.turn !== turn) return result;
+    state.warning = null;
+    if (!after) return result;
+    await takeAfter();
+    return 'cancelled';
+  }
+
   function next() {
+    if (after) return takeAfter();
     const held = reply;
     reply = null;
     if (held && held.asked === asking()) return take(held.entry);
@@ -99,7 +122,17 @@ export function createTurns(hub, respond) {
     // Switching the phone view must not cancel anything that is running.
     if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
     const entry = { utterance, speaker: speaker ?? current, voice: speaker }; // no tag: the person being served
-    if (name || isUrgent(route(said))) {
+    const meant = route(said);
+    if (name || isUrgent(meant)) {
+      // An expired warning is heard to its end: only an emergency cuts it off.
+      if (state.warning === state.turn && meant.aspect !== 'emergency') {
+        // A call for help is not replaced by a command that follows it.
+        if (!after || !isUrgent(route(after.utterance.text))) {
+          dropQueue();
+          after = entry;
+        }
+        return undefined;
+      }
       dropQueue();
       return takeNow(entry);
     }
@@ -144,5 +177,5 @@ export function createTurns(hub, respond) {
   // What is being answered was said by someone other than the person the open question was put to.
   const otherVoice = () => Boolean(asking()?.speaker && heard && heard !== asking().speaker);
 
-  return { hear, whileBusy, moveWait, dropQueue, otherVoice, questionsWaiting: () => questionsQueue.length > 0 };
+  return { hear, whileBusy, moveWait, dropQueue, heardOut, otherVoice, questionsWaiting: () => questionsQueue.length > 0 };
 }
