@@ -17,38 +17,38 @@ Where each part lives (docs/where-to-work.md): camera, models, sensors, torch an
 
 ## Design decisions
 
-### D1. The phone measures, the core decides (Proposed)
+### D1. The phone measures, the core decides (Agreed)
 `host: frame -> hazards[{track, label, kind, metres, plane, side, free, approaching}] -> assistant.pathFrame(...)`
 `core: pathFrame -> tiers, timing, cue, sentence -> ports.haptic / speech`
 Plain English: each phone turns a camera frame into a short list of hazards with distances. The core, shared by both phones, decides what to play and say. The tier rules then exist once and are tested once in Node, like the safety rules. The cost is one bridge call per processed frame (at most 15 a second). The apps' designs measure that call and set a budget for it.
 
-### D2. A separate path screen is walking mode (Proposed)
+### D2. A separate path screen is walking mode (Agreed)
 `View.screen = 'path'; entering -> watchPath('walk_on'); leaving -> watchPath('walk_off')`
 `View.path = { state, nearest: {name, metres, tier, side} | null, said }`, present only when `screen == 'path'`
 Plain English: the owner asked for a view of its own. Being on the screen is being in walking mode, so there is no separate switch to forget. The medicine screens keep the camera to themselves, and leaving the path screen hands it back. The `path` key exists only on the path screen, so every other View is exactly as today. `SCREENS` gains `path`; `checkView` accepts the `path` key only on that screen. The path screen is not added to the medicine journey, so "back" on medicine screens is unchanged.
 
-### D3. Voice on the path screen, checked before the usual routing (Proposed)
+### D3. Voice on the path screen, checked before the usual routing (Agreed)
 `if view.screen == 'path' && PATH_HERE.test(t): look | stop ; else route(t) as today`
 Plain English: on the path screen, "Check again" also starts a look. It is caught only there, so on every other screen "check again" behaves as now. Global commands (language, settings, emergencies) run through the existing rules; whenever they change the screen, walking mode goes off. "Back", "start over" and "Stop walking mode" on the path screen go to the landing screen.
 
-### D4. A fixed list of whole-sentence phrases, after emergencies, before the model (Proposed)
+### D4. A fixed list of whole-sentence phrases, after emergencies, before the model (Agreed)
 `hear(t): emergency rules (unchanged) ; if PATH_EXACT.has(clean(t)) -> path ; else everything as today (model, then route())`
 Plain English: a path phrase is matched only as the whole sentence ("What's ahead?", not "what's ahead on this label"), from a fixed list per language. Anything else goes exactly where it goes today. `route()` is not touched. A test runs every phrase from the existing tests and fails if any matches the list. The only sentences that behave differently are the new commands themselves, which today get small talk or "say again". The cost: free wording such as "is there something in front of me while I walk" is not understood; see O4.
 
-### D5. No new model action (Proposed)
+### D5. No new model action (Agreed)
 `ACTIONS, ACTION_HELP, DECIDE_PROMPT: unchanged`
 Plain English: a new tool in the model's list would change the prompt for every sentence, and the model could then route existing questions differently. Keeping the model as it is guarantees that no existing answer moves. "What's around me?" and "What's in front of me?" stay room descriptions. On the web, which has no `watchPath`, a path phrase gets "This phone can't check the path."; before this change it got small talk.
 
-### D6. Tiers from the source, with two fixes (Proposed)
+### D6. Tiers from the source, with two fixes (Agreed)
 `danger: m < 3 (m < 4 for head/ground) ; near: 3 <= m < 10 ; mid: 10 <= m < 15 ; horizon: 15 <= m <= 20 ; ignore m > 20`
 `counts if seen in >= 2 of last 3 frames ; farther tier after 1 s ; nearer tier at once`
 Plain English: the source's ranges overlapped at 10 and 15 metres, so each boundary now belongs to one tier. A hazard seen in one frame only is camera noise and is ignored. Moving to a farther tier waits a second, so a hazard near a boundary does not flip back and forth.
 
-### D7. Far distances are rounded, never exact (Proposed)
+### D7. Far distances are rounded, never exact (Agreed)
 `say(m >= 10 ? 'about ' + 5*round(m/5) : max(1, floor(m)))`
 Plain English: one camera cannot measure 18 metres to the metre. A one-degree tilt error moves 20 m to 16 or 28. "About 20 metres" is honest. Under 10 metres the whole number is rounded down, so the user hears the nearer value.
 
-### D8. The motor gives closeness; the words give direction (Proposed)
+### D8. The motor gives closeness; the words give direction (Agreed)
 `cues: path_clear 25ms@0.47 ; path_mid 30ms@0.51 every 1500 ; path_near 30ms@0.63 every 500 ; path_danger [90,70,90,70,120]@1.0 + 450 ms`
 Plain English: strengths are the source's amplitudes divided by 255. A phone has one motor, so a "directional pulse" cannot point left or right. The rhythm says how near, and the sentence says which way ("step right"). The core sends each repeat itself (once per period, on the frames it receives), so the apps need no new repeat logic.
 
@@ -60,15 +60,15 @@ Plain English: an answer already being spoken is not cut off. The stop alert com
 `look with no hazard -> path_clear + 'path.nothing' ; walk with no hazard -> path_clear only`
 Plain English: a blind user may act on "the path is clear". A wrong "clear" is the worst failure, so no sentence says it in any language, and a test checks for those words. The source keeps the walking case silent so the ears stay on traffic. A look the user asked for gets a sentence, because silence would sound like no answer.
 
-### D11. Stop sentences say what is known (Proposed)
+### D11. Stop sentences say what is known (Agreed)
 `object -> 'Stop! {name}.' ; overhang -> 'Stop! Something at head height.' ; drop -> 'Stop! Steps down.' ; approaching -> 'Stop! Vehicle approaching.'`
 Plain English: the source's "Stop! Low board" names something the camera cannot know. A hazard found from depth alone has no name, so the sentence says where it is.
 
-### D12. Cloud Vision first, phone models later, one contract (Proposed)
+### D12. Cloud Vision first, phone models later, one contract (Agreed)
 `frame.source = 'cloud' | 'device' ; cloud: counts at once, no approaching, names from Cloud Vision ; device: 2-of-3 debounce`
 Plain English: the owner chose to start with Google Cloud Vision. A cloud check is one photo, about 1 to 1.5 seconds apart, so "seen in two of three frames" would never let a hazard through, and Cloud Vision does not flicker the way a fast detector on the phone does. Each cloud result therefore counts at once. Approaching vehicles need fast frames, so they come with the phone models. Everything else (tiers, sentences, never "clear") is the same for both.
 
-### D13. Cues keep their rhythm between frames (Proposed)
+### D13. Cues keep their rhythm between frames (Agreed)
 `on frame: (re)start ports.timer(period, replay cue) ; stop on newer frame, tier change, speech, or lastFrame + 2 s`
 Plain English: with cloud checks 1.5 seconds apart, a pulse sent only on frames would be far too sparse to feel like "near". The core replays the tier's cue on its own timer until the next result. It stops 2 seconds after the last one, so a stale hazard does not keep buzzing.
 
@@ -177,6 +177,8 @@ utterance
 ```
 
 ## Open decisions
+Built with the defaults below on the owner's go-ahead (2026-12-13): no cut-in (O1), no destination wake-ups (O2), the proposed fallback (O3), fixed phrases only (O4).
+
 - **O1. Should a stop alert cut off an answer being spoken on the path screen?** Add-only says no (D9), so in the worst case it comes one sentence late, at most about 5 seconds. Cutting in would be safer for the walker, but it changes how the existing speech queue behaves, so it is left out unless the owner asks for it.
 - **O2. Waking near a destination or crossing (source FR-1.1, FR-1.2).** No route or destination exists in the product, maps need a network, and phone GPS is off by 5 to 15 metres in cities, which is too coarse for a 10-metre crossing zone. Proposed: leave out, and propose them with a navigation feature.
 - **O3. The truncated budget-device fallback.** The apps propose: depth on every other frame, then detector only with warnings up to 10 metres (`limits.maxMetres`), then off with `no_model`. The owner's own text is needed.

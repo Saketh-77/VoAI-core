@@ -55,8 +55,8 @@ The core SHALL show path checking on a screen of its own, `path`, separate from 
 - **THEN** its View has the watch state (watching, resting, hold the phone upright, paused), the nearest hazard's name, distance, tier and side when there is one, and the last path sentence said
 
 #### Scenario: Leaving
-- **WHEN** the user says "Stop walking mode", "back" or "start over" on the path screen
-- **THEN** the host is asked to turn walking mode off and the landing screen is shown
+- **WHEN** the user says "Stop walking mode", "stop", "back" or "start over" on the path screen
+- **THEN** the host is asked to turn walking mode off; "back" shows the screen before the path screen, the others show the landing screen
 
 #### Scenario: Medicine question
 - **WHEN** the user asks about a medicine on the path screen
@@ -101,7 +101,7 @@ The core SHALL place each hazard reported by the host in a tier by its distance:
 For the nearest hazard the core SHALL play the tier's cue at the tier's rhythm, keeping it between frames until a newer frame or 2 seconds after the last, and SHALL say the tier's sentence no more often than the tier allows: horizon, no cue and one sentence per 8 seconds; mid, a cue every 1.5 seconds and one sentence per 5; near, a cue every 0.5 seconds and one sentence per 3, naming the free side. Path alerts SHALL never be spoken over another answer, and come only on the path screen.
 
 #### Scenario: Horizon
-- **WHEN** the nearest hazard is in horizon for 10 seconds
+- **WHEN** the nearest hazard is in horizon for 7 seconds
 - **THEN** "Path blocked about 20 metres ahead." or its distance is said once, and nothing vibrates
 
 #### Scenario: Mid

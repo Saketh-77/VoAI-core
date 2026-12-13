@@ -16,6 +16,7 @@ import { createOffers } from './offers.js';
 import { createRiskCheck } from './risk-check.js';
 import { createTaskFlows } from './task-flows.js';
 import { createShelfAnswers } from './shelf-answers.js';
+import { createPathSession } from './path-session.js';
 import { seg, complete, memorable, namesAnotherMedicine, tilesFor, countFrom, approxFrom, composeMedicine, saidTaken, expiryMissing } from './answers.js';
 
 const MEMORY_SIZE = 20;
@@ -71,7 +72,8 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
 
   function show(patch, { remember = true } = {}) {
     const view = { ...blankView(state.lang), ...patch, lang: state.lang };
-    if (remember && view.screen !== state.view.screen && !['1b', '5d', 'reading'].includes(state.view.screen)) state.history.push(state.view);
+    if (view.screen !== 'path') hub.offPath(view); // only the path screen has a path key; leaving it closes its camera
+    if (remember && view.screen !== state.view.screen && !['1b', '5d', 'reading', 'path'].includes(state.view.screen)) state.history.push(state.view);
     state.view = view;
     ports.onView({ ...view });
   }
@@ -105,7 +107,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
   const agentOn = () => Boolean(ports.agent) && state.agentDownTurn !== state.turn;
 
   const hub = { ports, state, stale, today, show, update, remember, sayText, sayCued, agentOn };
-  Object.assign(hub, createAgentClient(hub), createLabelSession(hub), createOffers(hub), createRiskCheck(hub), createTaskFlows(hub), createShelfAnswers(hub));
+  Object.assign(hub, createAgentClient(hub), createLabelSession(hub), createOffers(hub), createRiskCheck(hub), createTaskFlows(hub), createShelfAnswers(hub), createPathSession(hub));
   const { askRisk, capture, countInBackground, countOnce, decide, labelNow, newStrip, noteTold, offerNext, prompt, readAll, readWithBudget, glance, readyOffer, remembered, rememberedCount, repeatRisk, resumeTask, retry, sayUnseen, shelfQuestion, speak, takePhoto, words } = hub;
 
   // The landing screen only waits. Before a label is read, move to a screen that shows the camera.
@@ -403,7 +405,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     }
     return unclearStep(text, turn);
   }
-
   // ---------- commands ----------
   const taskOpen = () => Boolean(state.risk || state.task || (!state.view.final && ['reading', '2', '5', '5b', '5c', '5d'].includes(state.view.screen)));
 
@@ -413,7 +414,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       state.task = null;
       state.offer = null;
       // Not left on a screen that says work is going on. An answer, and an unanswered risk question, stay.
-      if (OWN_CAMERA.includes(state.view.screen) || state.view.screen === 'reading') show({ screen: '1' }, { remember: false });
+      if (OWN_CAMERA.includes(state.view.screen) || ['reading', 'path'].includes(state.view.screen)) show({ screen: '1' }, { remember: false });
       return;
     }
     if (name === 'start_over') {
@@ -454,7 +455,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (taskOpen()) return prompt([seg('finish.first')], { screen: '1b' });
     if (name === 'open_settings') show({ screen: '6' });
   }
-
   const MEDICINE_ASPECTS = ['all', 'expiry', 'composition', 'describe', 'detail', 'count', 'text'];
 
   // The reply language follows the spoken one; Hindi stands in for a language we cannot voice, and the user is told once.
@@ -512,6 +512,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       if (notice.length) state.notice = [state.notice, renderSegments(notice, state.lang)].filter(Boolean).join(' ');
     }
 
+    if (!urgent && hub.pathMode(said)) return hub.pathTurn(said, turn); // whole path sentences, before the model
     // Help comes first: emergency and unwell words never wait for the model.
     const decision = urgent || !said ? null : await decide(said);
     state.heard = said;
@@ -579,7 +580,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     state.paused = null;
     return answer(intent, turn, ctx);
   }
-
   async function allowCloud() {
     if (ports.cloudState().keyConfigured) return true;
     await speak([seg('cloud.no_key')]);
@@ -594,6 +594,6 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     allowCloud,
     say: (id) => (state.warning === state.turn ? Promise.resolve() : speak([seg(id)])),
     view: () => state.view,
-    memorySize: () => state.memory.length,
+    memorySize: () => state.memory.length, pathFrame: hub.pathFrame, pathEnd: hub.pathEnd,
   };
 }
