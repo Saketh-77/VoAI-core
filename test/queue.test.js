@@ -64,10 +64,10 @@ test('More than three', async () => {
   await t.hear('What is in it?');
   voice.finish();
   await first;
-  assert.equal(count(t, /expiry is on/), 4);
-  assert.equal(count(t, /paracetamol/i), 0, 'the fourth and fifth are not answered');
-  assert.equal(count(t, FULL), 1);
-  assert.match(t.said[1].text, FULL, 'after the current answer, in front of the next');
+  for (let i = 0; i < 20 && t.said.length < 6; i += 1) await new Promise(setImmediate);
+  assert.equal(count(t, /expiry is on/), 5, 'the first answer and the three expiry questions, and one more that mentions it');
+  assert.equal(t.said.length, 6, 'the answer being spoken, then all five that waited');
+  assert.equal(count(t, FULL), 0, 'no question is turned away');
 });
 
 test('No offer while waiting', async () => {
@@ -350,14 +350,14 @@ test('Voice not known', async () => {
 
 test('No tags', async () => {
   const t = await session(WHAT, [[EXPIRY, {}], [EXPIRY, {}], [EXPIRY, {}], [ROOM, {}]]);
-  assert.equal(count(t, FULL), 1);
-  assert.equal(count(t, /About:/), 0);
+  assert.equal(count(t, FULL), 0);
+  assert.equal(count(t, /About:/), 1, 'one queue, and the fourth is answered too');
 });
 
 test('Untagged among tagged', async () => {
   const t = await session(WHAT, [[EXPIRY, A], [EXPIRY, A], [EXPIRY, A], [ROOM, {}]]);
-  assert.equal(count(t, FULL), 1, 'it joined the queue of the person being served');
-  assert.equal(count(t, /About:/), 0);
+  assert.equal(count(t, FULL), 0);
+  assert.equal(count(t, /About:/), 1, 'it joined the queue of the person being served, and is answered');
 });
 
 test('Tag documented', () => {
@@ -366,8 +366,8 @@ test('Tag documented', () => {
 
 test('Full of other talk', async () => {
   const t = await session(WHAT, [[AROUND, {}], [ROOM, {}], [AROUND, {}], [EXPIRY, {}]]);
-  assert.equal(count(t, FULL), 1);
-  assert.deepEqual(answered(t), ['expiry', AROUND, ROOM]);
+  assert.equal(count(t, FULL), 0);
+  assert.deepEqual(answered(t), ['expiry', AROUND, ROOM, AROUND], 'the medicine first, then all the others');
 });
 
 test("Another voice's longer sentence", async () => {

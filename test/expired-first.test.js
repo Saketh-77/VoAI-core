@@ -62,13 +62,13 @@ test('A waiting notice does not go first', async () => {
   t.ports.say = (text, ...rest) => (release ? say(text, ...rest) : new Promise((resolve) => { release = () => resolve(say(text, ...rest)); }));
   const first = t.hear('what is around me');
   for (let i = 0; i < 5; i += 1) await new Promise(setImmediate);
-  for (let i = 0; i < 4; i += 1) await t.hear('when does this expire'); // the fourth is one too many
+  for (let i = 0; i < 4; i += 1) await t.hear('when does this expire');
   release();
   await first;
   const warned = t.said.filter((s) => s.text.includes('Warning: this has expired'));
   assert.ok(warned.length, t.text());
   for (const s of warned) assert.match(s.text, WARNING);
-  assert.equal(t.said.filter((s) => s.text.includes('three questions')).length, 1, 'the notice is still said once');
+  assert.equal(t.said.filter((s) => s.text.includes('three questions')).length, 0, 'none is turned away');
 });
 
 test('Swapped strip and a count not yet known', async () => {
