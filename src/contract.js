@@ -4,7 +4,7 @@ import { LANGUAGES } from './language.js';
 
 /**
  * @typedef {object} View
- * @property {'1'|'1b'|'reading'|'2'|'3'|'4'|'5'|'5b'|'5c'|'5d'|'6'} screen
+ * @property {'1'|'1b'|'reading'|'2'|'3'|'4'|'5'|'5b'|'5c'|'5d'|'6'|'path'} screen
  * @property {'en'|'hi'|'te'|'kn'|'bn'|'gu'|'ml'|'mr'|'od'|'pa'|'ta'} lang        screen text and voice language
  * @property {string|null} asked               what the user said
  * @property {string} spoken                   exactly what is spoken for this screen
@@ -20,6 +20,13 @@ import { LANGUAGES } from './language.js';
  * @property {number|null} countdown           photo countdown (screen 5c)
  * @property {boolean} final                   no more attempts
  * @property {string|null} dial                emergency number to offer
+ * @property {PathView} [path]                 on the path screen only: what the path check found (obstacle-alerts)
+ */
+/**
+ * @typedef {object} PathView
+ * @property {'watching'|'resting'|'hold'|'paused'} state
+ * @property {{ name: string, metres: number, tier: 'horizon'|'mid'|'near'|'danger', side: 'left'|'centre'|'right' }|null} nearest
+ * @property {string|null} said                 the last path sentence
  */
 /**
  * @typedef {object} Tiles
@@ -29,7 +36,7 @@ import { LANGUAGES } from './language.js';
  * @property {string|null} count          tablets seen, only when counted reliably
  */
 
-export const SCREENS = ['1', '1b', 'reading', '2', '3', '4', '5', '5b', '5c', '5d', '6'];
+export const SCREENS = ['1', '1b', 'reading', '2', '3', '4', '5', '5b', '5c', '5d', '6', 'path'];
 
 export const blankView = (lang = 'en') => ({
   screen: '1', lang, asked: null, spoken: '', tone: 'ok', tiles: null, risk: false, step: 0,
@@ -42,7 +49,10 @@ const TILE_KEYS = ['count', 'expiry', 'expiryPrinted', 'name'];
 export function checkView(view) {
   const problems = [];
   const expected = Object.keys(blankView()).sort().join();
-  if (Object.keys(view).sort().join() !== expected) problems.push(`keys: ${Object.keys(view).sort().join()}`);
+  // The path screen alone carries a `path` key (obstacle-alerts); every other View is as before.
+  const keys = Object.keys(view).filter((k) => !(k === 'path' && view.screen === 'path'));
+  if (keys.sort().join() !== expected) problems.push(`keys: ${Object.keys(view).sort().join()}`);
+  if (view.screen === 'path' && !view.path) problems.push('path');
   if (!SCREENS.includes(view.screen)) problems.push('screen');
   if (!Object.keys(LANGUAGES).includes(view.lang)) problems.push('lang');
   if (!['ok', 'warn', 'blur', 'emergency'].includes(view.tone)) problems.push('tone');

@@ -19,10 +19,15 @@ export const HAPTICS = {
   stuck: pattern([pulse(300)]),
   expired: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
   count: pattern([pulse(40, 250)]), // one tap; patternOf repeats it for each pill
+  // Path screen (obstacle-alerts): strengths are the source's amplitudes / 255. The core repeats mid and near itself.
+  path_clear: pattern([pulse(25, 0, 0.47)]),
+  path_mid: pattern([pulse(30, 0, 0.51)], { everyMs: 1500 }),
+  path_near: pattern([pulse(30, 0, 0.63)], { everyMs: 500 }),
+  path_danger: pattern([pulse(90, 70, 1), pulse(90, 70, 1), pulse(120, 0, 1)]),
 };
 
 const MAX_TAPS = 10;
-const BEFORE_SPEECH_MS = { expired: 450 };
+const BEFORE_SPEECH_MS = { expired: 450, path_danger: 450 };
 const SILENCE_MS = 120;
 
 // The pattern to play. For `count` it has one tap per pill, and is null outside 1 to 10.

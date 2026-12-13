@@ -26,6 +26,7 @@ test('Listed patterns: each cue has the pattern in the design', () => {
     centred: [[[20, 0]], 150, 1000], captured: [[[50, 60], [80, 0]]], working: [[[20, 0]], 600],
     move: [[[25, 0]], 600], distance: [[[25, 0]], 500], turn_over: [[[60, 80], [60, 0]]], several: [[[40, 80], [40, 0]]],
     caution: [[[100, 100], [100, 100], [100, 0]]], stuck: [[[300, 0]]], expired: [[[90, 70], [90, 70], [90, 70], [120, 0]]], count: [[[40, 250]]],
+    path_clear: [[[25, 0]]], path_mid: [[[30, 0]], 1500], path_near: [[[30, 0]], 500], path_danger: [[[90, 70], [90, 70], [120, 0]]],
   };
   assert.deepEqual(Object.keys(HAPTICS).sort(), Object.keys(listed).sort());
   for (const [name, [pulses, everyMs, forMs]] of Object.entries(listed)) assert.deepEqual(shape(HAPTICS[name]), [pulses, everyMs, forMs], name);

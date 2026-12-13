@@ -33,6 +33,7 @@ assistant.view();                   // the current View
 | `onView` | the View to show | |
 | `log` | a log entry | |
 | `using` | the name of the service-backed step being used, for `createKeyBanner` | |
+| `watchPath` | `'look'`, `'walk_on'` or `'walk_off'` (optional; leave it out on a phone that cannot check the path) | `true` once the path camera has started, or a promise of it; `false` if it cannot |
 
 `src/testing.js` has a stand-in for all of these (`setup()`), for tests and for building screens without a camera or a server.
 
@@ -51,12 +52,21 @@ Leave `haptic` out on a device that cannot vibrate: words and screens are the sa
 
 | Fired by | Cues |
 |---|---|
-| the core, through `haptic` | `expired`, `caution`, `turn_over`, `move`, `distance`, `several`, `stuck`, `count` |
+| the core, through `haptic` | `expired`, `caution`, `turn_over`, `move`, `distance`, `several`, `stuck`, `count`, `path_clear`, `path_mid`, `path_near`, `path_danger` |
 | the app, from its sensors and microphone | `listening_on`, `listening_off`, `tilted`, `centred`, `captured`, `working` |
 
 - Play a cue from the core once. `everyMs` and `forMs` are for the cues the app keeps going itself.
 - The core waits for the pattern to end before it speaks. The silence before opening the microphone is the app's.
 - Do not let the motor and the speaker run together for the app's own cues.
+
+## Path screen (obstacle-alerts)
+
+Said whole, "what's ahead?" or "walking mode" opens the path screen (`view.screen === 'path'`) and calls `watchPath('look')` or `watchPath('walk_on')`. Leaving the screen, by voice or by any other answer, calls `watchPath('walk_off')`: stop the path camera then. A button on the path screen sends the same words through `hear()` ("what's ahead", "stop walking mode").
+
+- While the path camera runs, pass each result to `assistant.pathFrame({ t, why, hazards, source, limits })`. `hazards` is `[{ track, label, kind, metres, plane, side, free, approaching }]`, each within 20 metres: see the change's design for the fields. A Cloud Vision result is `source: 'cloud'` and counts at once; the phone's own detector is `'device'` and needs the same hazard in two of three frames.
+- When a check ends or cannot start, call `assistant.pathEnd({ why, reason })`. `reason` is `'done'`, or what stopped it: `'pose'`, `'pocket'`, `'hot'`, `'battery'`, `'no_model'`, `'camera_busy'`, `'offline'`, `'cloud_off'`, `'key_not_set'`, `'down'`, `'slow_network'`, `'rate_limited'`, `'stopped'`.
+- The core plays `path_mid` and `path_near` again every `everyMs` on `timer` until a newer result, and stops 2 seconds after the last one. A tick that falls while speech is playing is skipped.
+- Frames off the path screen are ignored. No path sentence says the way is clear or safe.
 
 ## Data
 

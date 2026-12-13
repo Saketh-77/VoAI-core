@@ -52,6 +52,7 @@ export function createTurns(hub, respond) {
       if (turn === state.turn) {
         busy = null;
         state.warning = null;
+        if (hub.pathHeld?.()) await hub.flushHeld(); // a stop alert held for this answer goes before queued questions (obstacle-alerts)
         await next();
       }
     }
@@ -162,5 +163,5 @@ export function createTurns(hub, respond) {
   // What is being answered was said by someone other than the person the open question was put to.
   const otherVoice = () => Boolean(asking()?.speaker && heard && heard !== asking().speaker);
 
-  return { hear, whileBusy, moveWait, dropQueue, heardOut, otherVoice, questionsWaiting: () => questionsQueue.length > 0 };
+  return { hear, whileBusy, moveWait, dropQueue, heardOut, otherVoice, questionsWaiting: () => questionsQueue.length > 0, busyNow: () => busy === state.turn };
 }
