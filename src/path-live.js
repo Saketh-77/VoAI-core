@@ -3,7 +3,10 @@
 // conversation the model sees, the notices and the turn queue are as they were.
 import { play, stop } from './haptics.js';
 import { createPathWatch } from './obstacles.js';
+import { loadReplyText, render } from './templates.js';
+import { detectLanguage, replyLanguage } from './language.js';
 
+const HINT_GAP_MS = 20000; // the hint is not repeated at every stray word
 const CUE_STOPS_AFTER_MS = 2000; // no frame for this long: the hazard is stale, the repeating cue stops (D13)
 
 export function createPathLive(hub, text) {
@@ -125,5 +128,19 @@ export function createPathLive(hub, text) {
     if (action && onPath()) await sayPath(action.say, action.vars, { urgent: true });
   }
 
-  return { start, frame, end, leaving, flushHeld, held: () => Boolean(held) };
+  // Something said on the path screen that is not for it. Its language's path sentences are loaded first, so a
+  // request made in a language not used yet is still understood.
+  let hintAt = -Infinity;
+  async function aside({ text: said, sttLang, probability }, again) {
+    const { lang } = detectLanguage(said, sttLang, probability);
+    if (lang) await loadReplyText(replyLanguage(lang));
+    if (!onPath()) return undefined;
+    if (hub.pathMode(said)) return again();
+    if (said.split(/\s+/).length < 2 || speaking || ports.now() - hintAt < HINT_GAP_MS) return undefined;
+    hintAt = ports.now();
+    const to = lang ? replyLanguage(lang) : state.lang;
+    return ports.say(render({ id: 'path.hint' }, to), to);
+  }
+
+  return { aside, start, frame, end, leaving, flushHeld, held: () => Boolean(held) };
 }

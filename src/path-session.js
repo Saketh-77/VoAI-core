@@ -50,6 +50,7 @@ export function createPathSession(hub) {
     pathFrame: (input = {}) => (live ? live.frame(input) : Promise.resolve()),
     pathEnd: (input = {}) => (live ? live.end(input) : Promise.resolve()),
     flushHeld: () => live?.flushHeld(),
+    pathAside: (utterance, again) => live?.aside(utterance, again),
     pathHeld: () => Boolean(live?.held()),
   };
 }

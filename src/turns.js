@@ -117,6 +117,11 @@ export function createTurns(hub, respond) {
     if (name === 'show_camera' || name === 'back_to_answer') return ports.panel?.(name);
     const entry = { utterance, speaker: speaker ?? current, voice: speaker }; // no tag: the person being served
     const meant = route(said);
+    // The path screen is its own world (obstacle-alerts): apart from path sentences, commands, a language and calls
+    // for help, nothing said there reaches the medicine flow or the model.
+    if (state.view.screen === 'path' && !state.risk && !name && meant.name !== 'language' && !isUrgent(meant) && !hub.pathMode(said)) {
+      return hub.pathAside(utterance, () => hear({ text, sttLang, probability, speaker }));
+    }
     if (name || isUrgent(meant)) {
       // An expired warning is heard to its end: only an emergency cuts it off.
       if (state.warning === state.turn && meant.aspect !== 'emergency') {

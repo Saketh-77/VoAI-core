@@ -59,8 +59,12 @@ The core SHALL show path checking on a screen of its own, `path`, separate from 
 - **THEN** the host is asked to turn walking mode off; "back" shows the screen before the path screen, the others show the landing screen
 
 #### Scenario: Medicine question
-- **WHEN** the user asks about a medicine on the path screen
-- **THEN** walking mode is turned off and the existing medicine flow runs exactly as it does from the landing screen
+- **WHEN** the user asks about a medicine, or says anything else not meant for the path screen, while on it
+- **THEN** walking mode stays on, neither the medicine flow nor the model is run, and the core says, at most every 20 seconds, to say "back" for medicines
+
+#### Scenario: In front of me
+- **WHEN** the user says "What's in front of me?" or "What's around me?" on the path screen, in any reply language
+- **THEN** it is a look at the path; on every other screen it is a room description, as before
 
 #### Scenario: Other screens unchanged
 - **WHEN** any screen other than `path` is shown
