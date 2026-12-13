@@ -106,7 +106,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
 
   const hub = { ports, state, stale, today, show, update, remember, sayText, sayCued, agentOn };
   Object.assign(hub, createAgentClient(hub), createLabelSession(hub), createOffers(hub), createRiskCheck(hub), createTaskFlows(hub), createShelfAnswers(hub));
-  const { askRisk, capture, countInBackground, countOnce, decide, labelNow, newStrip, noteTold, offerNext, prompt, readAll, readWithBudget, readyOffer, remembered, rememberedCount, repeatRisk, resumeTask, retry, sayUnseen, shelfQuestion, speak, takePhoto, words } = hub;
+  const { askRisk, capture, countInBackground, countOnce, decide, labelNow, newStrip, noteTold, offerNext, prompt, readAll, readWithBudget, glance, readyOffer, remembered, rememberedCount, repeatRisk, resumeTask, retry, sayUnseen, shelfQuestion, speak, takePhoto, words } = hub;
 
   // The landing screen only waits. Before a label is read, move to a screen that shows the camera.
   function look(asked) {
@@ -183,11 +183,11 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
       // Every medicine question takes one look, so a swapped strip is never answered with the old one's details:
       // a different strip replaces the remembered one, otherwise memory answers. No request to move the strip.
       look(ctx.asked);
-      const glance = await capture();
+      const again = await glance(turn, ctx);
       if (stale(turn)) return;
-      if (complete(glance.reading, today())) return finishMedicine(intent, glance.reading, turn, ctx);
+      if (complete(again.reading, today())) return finishMedicine(intent, again.reading, turn, again.ctx);
       state.task = { intent, ctx, attempt: 0, hazy: false, last: null };
-      return retry(state.task, turn, glance);
+      return retry(state.task, turn, again);
     }
     look(ctx.asked);
     const first = await readWithBudget(turn);
@@ -206,7 +206,7 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     // swapped strip is never answered as the old one.
     if (known && !known.unread) {
       look(ctx.asked);
-      await capture();
+      ({ ctx } = await glance(turn, ctx));
       if (stale(turn)) return;
     }
     if (known && state.label === known && typeof known.count === 'number' && complete(known.reading, today())) {
@@ -311,19 +311,19 @@ export function createAssistant(ports, { lang = 'en' } = {}) {
     if (intent.aspect === 'which_take') return deliver(plan([seg('rec.none')], false), null, turn, ctx);
     if (['took', 'took_more'].includes(intent.aspect) && state.label) Object.assign(state.label, { count: undefined, countSegments: undefined, countTried: false }); // the strip has changed
     look(ctx.asked);
-    const { reading: label } = await capture();
+    const { reading: label, ctx: told } = await glance(turn, ctx);
     if (stale(turn)) return;
-    if (intent.aspect === 'took') return deliver(plan([seg('took.ack')]), label, turn, ctx);
+    if (intent.aspect === 'took') return deliver(plan([seg('took.ack')]), label, turn, told);
     if (intent.aspect === 'took_more') {
       const left = countFrom(await countOnce(), label)?.n ?? null;
       if (stale(turn)) return;
       const counted = left === null ? seg('more.cant_tell') : left === 1 ? seg('count.visible_one') : seg('count.visible', { n: left });
-      return deliver(plan([saidTaken(ctx.text), counted, seg('more.advise')]), label, turn, { ...ctx, count: left });
+      return deliver(plan([saidTaken(ctx.text), counted, seg('more.advise')]), label, turn, { ...told, count: left });
     }
     const printed = label.warnings.length
       ? [seg('safety.printed', { text: label.warnings.join('. ') }), seg('safety.ask')]
       : [seg('safety.cannot_tell')];
-    return deliver(plan(printed), label, turn, ctx);
+    return deliver(plan(printed), label, turn, told);
   }
 
   // ---------- cloud: surroundings and general questions only ----------

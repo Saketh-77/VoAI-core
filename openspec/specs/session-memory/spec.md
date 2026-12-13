@@ -45,7 +45,7 @@ While the user is asking about one strip, the system SHALL combine what each rea
 - **THEN** it says that this is a different strip, after any expired warning, and later answers do not repeat it
 
 ### Requirement: Answer from the remembered label
-After a label is complete, the system SHALL answer medicine questions (expiry, dosage, purpose, count) from the remembered label without asking the user to hold the strip again, until the user says "start over". For every medicine question (what it is, the expiry, the dosage, what it contains, a description), except a "yes" to an offer it has just made, the system SHALL take one look at the camera, with no request to move the strip: if it finds a different name or expiry, that strip replaces the remembered one; otherwise the answer comes from the remembered label, with no request to move the strip.
+After a label is complete, the system SHALL answer medicine questions (expiry, dosage, purpose, count) from the remembered label without asking the user to hold the strip again, until the user says "start over". For every medicine question (what it is, the expiry, the dosage, what it contains, a description), and for a "yes" to an offer it has just made, the system SHALL take one look at the camera, with no request to move the strip: if it finds a different name or expiry, that strip replaces the remembered one; otherwise the answer comes from the remembered label, with no request to move the strip.
 
 #### Scenario: Follow-up question
 - **WHEN** the label has been read and the user asks "When does it expire?" about the same strip
@@ -72,11 +72,11 @@ After a label is complete, the system SHALL answer medicine questions (expiry, d
 - **THEN** the answer comes from the remembered label
 
 ### Requirement: Count gathered with the label
-When a strip model is configured, the system SHALL count the visible tablets once, in the background, after a label becomes complete, keep the count with the remembered label, and answer a count question from it, after counting once more to see whether the strip has changed (the remembered count is used when that count fails). The background count SHALL be tried once for a strip and not again after later answers about it; it SHALL be tried again only when the user says they took a tablet, asks for the count, or shows a different strip. The system SHALL forget the count when the user says they took a tablet.
+When a strip model is configured, the system SHALL count the visible tablets once, in the background, after a label becomes complete, keep the count with the remembered label, and answer a count question from it, after one look at the label and after counting once more to see whether the strip has changed (the remembered count is used when that count fails). The background count SHALL be tried once for a strip and not again after later answers about it; it SHALL be tried again only when the user says they took a tablet, asks for the count, or shows a different strip. The system SHALL forget the count when the user says they took a tablet.
 
 #### Scenario: Count remembered
 - **WHEN** the label was read, the count was accepted, and the user asks "How many are left?"
-- **THEN** the remembered count is given without reading the label again or asking the user to move the strip
+- **THEN** the remembered count is given after one look, without asking the user to move the strip
 
 #### Scenario: No recount after each answer
 - **WHEN** the background count found nothing and the user asks two more questions about the same strip

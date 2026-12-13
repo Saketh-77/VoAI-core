@@ -40,7 +40,7 @@ The system SHALL openly say when information cannot be read. An expiry date that
 - **THEN** the system says "The expiry date is not found." and never "I can't read the expiry date"
 
 ### Requirement: Conversational replies
-Replies SHALL sound like a person talking. With the conversation agent they are worded by the model around the facts and the safety sentences the rules give (see `conversational-agent`); without it, every sentence comes from a fixed template. Identification SHALL be said as a sentence ("This is Dolo 650, a fever tablet."). When a read takes longer than the first look and part of the label is already read, the system SHALL say once that it is still reading, naming what it has ("I can see Dolo 650. Hold it there, I'm still reading the rest."). After a medicine answer with no warning and no risk question, the system SHALL offer one thing it has not yet told in this session (what the medicine is, then the expiry, then the count, but the count only when a count is already remembered, so that an offer never leads to a request to show the strip; identification tells the name and the expiry) as a yes-or-no question, and a "yes" SHALL be answered from the remembered label. The exact sentences required by the safety and failure-recovery rules SHALL NOT change.
+Replies SHALL sound like a person talking. With the conversation agent they are worded by the model around the facts and the safety sentences the rules give (see `conversational-agent`); without it, every sentence comes from a fixed template. Identification SHALL be said as a sentence ("This is Dolo 650, a fever tablet."). When a read takes longer than the first look and part of the label is already read, the system SHALL say once that it is still reading, naming what it has ("I can see Dolo 650. Hold it there, I'm still reading the rest."). After a medicine answer with no warning and no risk question, the system SHALL offer one thing it has not yet told in this session (what the medicine is, then the expiry, then the count, but the count only when a count is already remembered, so that an offer never leads to a request to show the strip; identification tells the name and the expiry) as a yes-or-no question, and a "yes" SHALL be answered from the remembered label after one look. The exact sentences required by the safety and failure-recovery rules SHALL NOT change.
 
 #### Scenario: Identified as a sentence
 - **WHEN** the user asks "What is this tablet?" about Dolo 650
@@ -56,7 +56,7 @@ Replies SHALL sound like a person talking. With the conversation agent they are 
 
 #### Scenario: Offer accepted
 - **WHEN** the user says "yes" to the offer
-- **THEN** the answer comes from the remembered label without reading the camera
+- **THEN** the system takes one look and answers from the remembered label
 
 #### Scenario: Nothing left to offer
 - **WHEN** the name, the expiry and the count have been told, or only the count is left and no count is remembered
@@ -64,7 +64,7 @@ Replies SHALL sound like a person talking. With the conversation agent they are 
 
 #### Scenario: Count offered only when known
 - **WHEN** the tablets were counted in the background and the name and the expiry have been told
-- **THEN** the count is offered, and a "yes" is answered from memory without the camera
+- **THEN** the count is offered, and a "yes" is answered from memory after one look
 
 #### Scenario: Count not offered after it failed
 - **WHEN** a strip model is configured but no count could be worked out for this strip
@@ -110,7 +110,7 @@ The system SHALL keep every line of text that two copies agree on, with its lett
 
 #### Scenario: Read everything
 - **WHEN** the user asks "What else is written on it?"
-- **THEN** the kept lines are read from the largest letters down, from memory
+- **THEN** after one look the kept lines are read from the largest letters down
 
 #### Scenario: More text
 - **WHEN** more than 8 lines are kept and the user says "yes" to going on
