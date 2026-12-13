@@ -202,6 +202,12 @@ const en = {
   'pathname.suitcase': "Suitcase",
   'pathname.wheelchair': "Wheelchair",
   'pathname.something': "Something",
+  // Whole sentences that start or stop a path check ('|' between them), compared after clean(). Each language's own
+  // script is in its reply text, loaded when the user speaks it; English and romanised forms are here.
+  'pathphrase.look': "what's ahead|what is ahead|whats ahead|anything ahead|is anything ahead|anything in my way|is anything in my way|what's in my way|what is in my way|check the path|check my path|check path|aage kya hai|age kya hai|rasta dekho|mundu emundi|mundu emundhi|daari chudu|dari chudu|munde enide|daari nodu",
+  'pathphrase.walk_on': "start walking mode|open walking mode|walking mode on|turn on walking mode|switch on walking mode|walking mode|walking mode chalu karo|walking mode on cheyyi|walking mode on maadu",
+  'pathphrase.walk_off': "stop walking mode|walking mode off|turn off walking mode|switch off walking mode|close walking mode|exit walking mode|walking mode band karo|walking mode off cheyyi|walking mode off maadu",
+  'pathphrase.again': "check again|look again|again|once more|phir se dekho|malli chudu|matte nodu",
 };
 
 

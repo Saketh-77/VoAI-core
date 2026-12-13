@@ -198,4 +198,8 @@ export default {
   'pathname.suitcase': "ಸೂಟ್‌ಕೇಸ್",
   'pathname.wheelchair': "ಗಾಲಿಕುರ್ಚಿ",
   'pathname.something': "ಏನೋ",
+  'pathphrase.look': "ದಾರಿ ನೋಡು",
+  'pathphrase.walk_on': "ನಡಿಗೆ ಮೋಡ್ ಆನ್ ಮಾಡು",
+  'pathphrase.walk_off': "ನಡಿಗೆ ಮೋಡ್ ಆಫ್ ಮಾಡು",
+  'pathphrase.again': "ಮತ್ತೆ ನೋಡು",
 };

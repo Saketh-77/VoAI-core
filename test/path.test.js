@@ -5,11 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { setup, noExpiry } from '../src/testing.js';
 import { createPathWatch, tierOf, spokenMetres, nameKey } from '../src/obstacles.js';
-import { pathRequest, PATH_PHRASES } from '../src/path-phrases.js';
+import { pathRequest, pathPhrases } from '../src/path-phrases.js';
 import { route, parseCommand } from '../src/intent.js';
 import { HAPTICS, lengthOf } from '../src/haptics.js';
 import { checkView } from '../src/contract.js';
-import { TEMPLATES } from '../src/templates.js';
+import { TEMPLATES, loadReplyText } from '../src/templates.js';
 
 const { en } = TEMPLATES;
 
@@ -69,14 +69,17 @@ test('Phone cannot check: no watchPath, or false, says so and the screen does no
   assert.match(refused.text(), /can't check the path/);
 });
 
-test('Existing phrases unchanged: no phrase in the existing tests is a path phrase', () => {
+test('Existing phrases unchanged: no phrase in the existing tests is a path phrase', async () => {
+  for (const lang of ['hi', 'te', 'kn', 'bn', 'gu', 'ml', 'mr', 'od', 'pa', 'ta']) await loadReplyText(lang);
   const dir = new URL('./', import.meta.url);
   const phrases = readdirSync(dir).filter((f) => f.endsWith('.test.js') && f !== 'path.test.js')
     .flatMap((f) => [...readFileSync(new URL(f, dir), 'utf8').matchAll(/(?:hear\(|text: )(['"`])((?:(?!\1).)+)\1/g)].map((m) => m[2]));
   assert.ok(phrases.length > 100, `${phrases.length}`);
   for (const p of phrases) assert.equal(pathRequest(p, '1'), null, p);
   // And no path phrase is something the existing rules understood.
-  for (const p of Object.values(PATH_PHRASES).flat()) {
+  const all = Object.values(TEMPLATES).flatMap(pathPhrases);
+  assert.ok(all.length > 80, `${all.length}`);
+  for (const p of all) {
     assert.equal(parseCommand(p), null, p);
     assert.equal(route(p).name, 'unknown', p);
   }
@@ -361,7 +364,7 @@ test('Cleared: one clear cue 1 s after the last hazard, nothing said', () => {
 
 const LANGS = ['en', 'hi', 'te', 'kn', 'bn', 'gu', 'ml', 'mr', 'od', 'pa', 'ta'];
 const table = async (lang) => (lang === 'en' ? en : (await import(`../src/reply-text/${lang}.js`)).default);
-const PATH_KEYS = Object.keys(en).filter((k) => k.startsWith('path.') || k.startsWith('pathname.'));
+const PATH_KEYS = Object.keys(en).filter((k) => k.startsWith('path.') || k.startsWith('pathname.') || k.startsWith('pathphrase.'));
 
 test('No clear words: no path sentence says clear or safe', async () => {
   assert.ok(PATH_KEYS.length >= 50);

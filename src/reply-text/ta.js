@@ -200,4 +200,8 @@ export default {
   'pathname.suitcase': "சூட்கேஸ்",
   'pathname.wheelchair': "சக்கர நாற்காலி",
   'pathname.something': "ஏதோ",
+  'pathphrase.look': "முன்னால் என்ன இருக்கிறது|முன்னால் என்ன",
+  'pathphrase.walk_on': "நடை பயன்முறையை இயக்கு",
+  'pathphrase.walk_off': "நடை பயன்முறையை அணை",
+  'pathphrase.again': "மீண்டும் பார்",
 };
