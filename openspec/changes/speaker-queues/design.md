@@ -21,8 +21,8 @@ So after a jump to someone else's pill question, the app returns to the queue it
 `priority = route(text).name in { identify, dose, safety }`
 That is what the medicine is, expiry, pill count, dose and safety. It must be known before the model is asked.
 
-### D5. Three waiting for each person (Proposed)
-`queue(speaker).length == 3 -> refuse, say queue.full once`
+### D5. No limit on waiting questions (Agreed)
+`queue(speaker).push(question)` — no limit since 2026-12-13, when the owner asked for none to be turned away
 
 ### D6. A reply from another voice is ignored (Proposed)
 `reply.speaker && asked.speaker && reply.speaker != asked.speaker -> drop`
@@ -38,7 +38,7 @@ backend (voice -> tag) --> app --> hear({text, speaker}) --> turns.js --> list -
 - `docs/host-ports.md`: the optional `speaker`.
 
 ## Data contracts
-`hear()` gains `speaker?: string`. `list: [{ utterance, speaker }]`, at most 3 per speaker, in memory only.
+`hear()` gains `speaker?: string`. `list: [{ utterance, speaker }]`, with no limit, in memory only.
 
 ## Tool schemas
 None.
@@ -51,6 +51,7 @@ Unchanged. The model is not told who spoke.
 
 ## Risks
 - A question the keyword rules do not recognise, common in the newer languages, gets no priority.
-- A steady stream of priority questions from one person keeps another waiting; three per person bounds it.
+- A steady stream of priority questions from one person keeps another waiting.
+- With no limit, talk in a crowded room that is heard as questions is all answered in turn.
 - A short "yes" usually has no tag, so another person's "yes" can still be taken as the answer.
 - The spoken answer does not say whose question it is.

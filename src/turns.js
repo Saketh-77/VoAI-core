@@ -6,7 +6,6 @@ import { renderSegments } from './templates.js';
 import { stop } from './haptics.js';
 import { seg } from './answers.js';
 
-const MAX_WAITING = 3; // for each person
 const MOVE_WAIT_MS = 3000; // time to move the medicine before the next read
 
 // A yes, no or okay rather than a question.
@@ -26,7 +25,6 @@ export function createTurns(hub, respond) {
   let serving = null; // who asked for the turn that ran last: a question it asked is theirs
   let heard = null; // the voice of that turn, when it could be told
   let reply = null; // a yes or okay held for the question it answers
-  let overflow = false; // more was asked than can be held, and that is still to be said
   let busy = null; // the turn working out or speaking an answer
   let moving = null; // the turn waiting for the strip to be moved
   let after = null; // said while an expired warning was being spoken, to act on once it has been
@@ -43,7 +41,6 @@ export function createTurns(hub, respond) {
     questionsQueue.length = 0;
     reply = null;
     after = null;
-    overflow = false;
   }
 
   async function whileBusy(turn, work) {
@@ -97,10 +94,6 @@ export function createTurns(hub, respond) {
     reply = null;
     if (held && held.asked === asking()) return take(held.entry);
     if (!questionsQueue.length) return undefined;
-    if (overflow) {
-      overflow = false;
-      state.notice = [state.notice, renderSegments([seg('queue.full')], state.lang)].filter(Boolean).join(' ');
-    }
     let at = questionsQueue.findIndex((entry) => goesFirst(entry.utterance.text));
     const jumped = at >= 0; // ahead of the rest, so the queue being worked through stays the current one
     if (!jumped) at = Math.max(0, questionsQueue.findIndex((entry) => entry.speaker === current));
@@ -154,15 +147,7 @@ export function createTurns(hub, respond) {
       if (state.risk ? state.risk.asked : state.offer) reply = { entry, asked: asking() };
       return undefined;
     }
-    const mine = questionsQueue.filter((e) => e.speaker === entry.speaker);
-    if (mine.length >= MAX_WAITING) {
-      overflow = true;
-      // A medicine question is not turned away for other talk: it takes the place of the newest of that.
-      const other = goesFirst(said) && mine.findLast((e) => !goesFirst(e.utterance.text));
-      if (!other) return undefined;
-      questionsQueue.splice(questionsQueue.indexOf(other), 1);
-    }
-    questionsQueue.push(entry);
+    questionsQueue.push(entry); // every question is kept: none is turned away (owner, 2026-12-13)
     return undefined;
   }
 

@@ -1,7 +1,7 @@
 ## MODIFIED Requirements
 
 ### Requirement: Questions are answered in turn
-The system SHALL keep a question heard while an answer is being worked out or spoken, and finish that answer before the next. It SHALL keep a queue for each person, of at most three, and SHALL say so when a person asks more. A question about the medicine, its expiry or its pill count SHALL take the place of the newest other one instead of being turned away.
+The system SHALL keep a question heard while an answer is being worked out or spoken, and finish that answer before the next. It SHALL keep a queue for each person, with no limit on how many wait, and SHALL turn none away. A question about the medicine, its expiry or its pill count SHALL be answered before the others.
 
 #### Scenario: Asked while speaking
 - **WHEN** the user asks the expiry while the name is being spoken
@@ -12,12 +12,12 @@ The system SHALL keep a question heard while an answer is being worked out or sp
 - **THEN** the first is answered, then the second
 
 #### Scenario: More than three
-- **WHEN** one person asks a fourth question while three of theirs are waiting
-- **THEN** the system says once, after the current answer, that it holds only three, and does not answer the fourth
+- **WHEN** one person asks five questions while an answer is being spoken
+- **THEN** all five are answered, in turn, and nothing says a limit was reached
 
 #### Scenario: Full of other talk
 - **WHEN** three other things are waiting and the user asks when the medicine expires
-- **THEN** the expiry is kept and answered, and the newest of the others is not
+- **THEN** the expiry is answered first, then all the others
 
 #### Scenario: A queue for each person
 - **WHEN** one person has three questions waiting and another asks one
@@ -76,7 +76,7 @@ The system SHALL accept an optional tag for who spoke with each sentence, and SH
 
 #### Scenario: No tags
 - **WHEN** an app sends no tags
-- **THEN** there is one queue of three
+- **THEN** there is one queue
 
 #### Scenario: Untagged among tagged
 - **WHEN** a sentence without a tag is heard while A is being served
