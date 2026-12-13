@@ -1,0 +1,15 @@
+# Tasks
+
+Before any code: the owner agrees the Proposed decisions and O1 to O4, a tag `pre-obstacle-alerts-<date>` is cut on main in all four repositories, and the iOS and Android path-screen designs are agreed. All existing tests must pass unchanged, with no edits to them, after each task.
+
+## 1. Build
+- [ ] 1.1 [Requirement: Path requests] Add `src/path-phrases.js`, its check after the emergency rules, and `watchPath` in `docs/host-ports.md`; add a test that runs every existing test phrase against the list. Verify: "What's ahead", "Walking mode", "Emergencies first", "Phone cannot check", "Existing phrases unchanged", "Room questions unchanged", "Model unchanged".
+- [ ] 1.2 [Requirement: Path screen] Add screen `path` and View key `path` to the contract, the path-screen check before routing, and walking mode off on every screen change away from it. Verify: "By voice", "Button fallback", "Global commands", "Entering", "What it shows", "Leaving", "Medicine question", "Other screens unchanged", "Back from a medicine screen".
+- [ ] 1.3 [Requirement: Distance tiers] Write `src/obstacles.js` tier placement, two-of-three debounce for device frames, at-once counting for cloud frames, and farther-tier delay. Verify: "Tier bounds", "Head and ground", "Beyond 20 metres", "Flicker", "Cloud check", "Moving away".
+- [ ] 1.4 [Requirement: Tier alerts] Add per-tier cues, their repeat between frames with `ports.timer`, sentences, rate limits, rounding and the stale and not-over-an-answer rules, through `assistant.pathFrame`. Verify: "Horizon", "Mid", "Near with a free side", "Near and blocked", "Nearer tier", "Distances", "Stale sentence", "Not over an answer", "Between cloud checks", "Only on the path screen".
+- [ ] 1.5 [Requirement: Danger stop] Add the stop alert, the vehicle case, the repeat rule and its place ahead of queued questions. Verify: "Danger", "Vehicle approaching", "Head height and drop", "Standing still", "Closer", "During an answer".
+- [ ] 1.6 [Requirement: Crowded path] Add the 15-second count, the 5-second hold and the 30-second repeat limit. Verify: "Crowded", "Danger still told", "Not repeated".
+- [ ] 1.7 [Requirement: Never says clear] Add `assistant.pathEnd` for a look with nothing found, the clear cue, and a test over every language for words of clear or safe. Verify: "Look finds nothing", "Walking finds nothing", "Cleared", "No clear words".
+- [ ] 1.8 [Requirement: Reasons a check could not run] Map each `pathEnd` reason and `limits` entry to its sentence, once per window. Verify: "Held wrong", "Pocket while walking", "Each reason", "Cloud reasons", "Camera in use".
+- [ ] 1.9 [Requirement: Path cue patterns] Add the four cues and the 450 ms silence after the danger cue to `src/haptics.js`, and check the released single file. Verify: "Patterns", "Released script", "Existing cues".
+- [ ] 1.10 [Requirement: Path sentences in every language] Add every `path.*` sentence and hazard name, detector and Cloud Vision names, to each reply language. Verify: "All languages", "Cloud names", "Unknown name".
