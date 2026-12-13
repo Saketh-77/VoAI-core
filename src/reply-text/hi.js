@@ -198,4 +198,8 @@ export default {
   'pathname.suitcase': "सूटकेस",
   'pathname.wheelchair': "व्हीलचेयर",
   'pathname.something': "कुछ",
+  'pathphrase.look': "आगे क्या है|रास्ता देखो|मेरे रास्ते में क्या है",
+  'pathphrase.walk_on': "वॉकिंग मोड चालू करो|चलने का मोड चालू करो",
+  'pathphrase.walk_off': "वॉकिंग मोड बंद करो|चलने का मोड बंद करो",
+  'pathphrase.again': "फिर से देखो",
 };

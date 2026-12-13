@@ -200,4 +200,8 @@ export default {
   'pathname.suitcase': "সুটকেস",
   'pathname.wheelchair': "হুইলচেয়ার",
   'pathname.something': "কিছু",
+  'pathphrase.look': "সামনে কী আছে|সামনে কি আছে",
+  'pathphrase.walk_on': "হাঁটার মোড চালু করো",
+  'pathphrase.walk_off': "হাঁটার মোড বন্ধ করো",
+  'pathphrase.again': "আবার দেখো",
 };

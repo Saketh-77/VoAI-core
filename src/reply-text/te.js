@@ -198,4 +198,8 @@ export default {
   'pathname.suitcase': "సూట్‌కేస్",
   'pathname.wheelchair': "వీల్‌చైర్",
   'pathname.something': "ఏదో",
+  'pathphrase.look': "దారి చూడు",
+  'pathphrase.walk_on': "నడక మోడ్ ఆన్ చేయి",
+  'pathphrase.walk_off': "నడక మోడ్ ఆఫ్ చేయి",
+  'pathphrase.again': "మళ్ళీ చూడు",
 };

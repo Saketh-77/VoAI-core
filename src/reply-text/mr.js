@@ -200,4 +200,8 @@ export default {
   'pathname.suitcase': "सुटकेस",
   'pathname.wheelchair': "व्हीलचेअर",
   'pathname.something': "काहीतरी",
+  'pathphrase.look': "पुढे काय आहे",
+  'pathphrase.walk_on': "चालण्याचा मोड सुरू करा",
+  'pathphrase.walk_off': "चालण्याचा मोड बंद करा",
+  'pathphrase.again': "पुन्हा बघा",
 };
