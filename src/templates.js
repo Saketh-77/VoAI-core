@@ -137,6 +137,13 @@ const en = {
   'settings.sample': 'This is how fast I will speak.',
   'app.ready': 'I\'m ready. Show me a medicine, or ask me a question.',
   'aim.hint': 'Hold the medicine in front of the camera, about a hand away.',
+  'aim.left': 'Move it left.',
+  'aim.right': 'Move it right.',
+  'aim.up': 'Move it up.',
+  'aim.down': 'Move it down.',
+  'aim.closer': 'Bring it closer.',
+  'aim.back': 'Move it back a little.',
+  'aim.steady': 'Hold it there.',
 };
 
 

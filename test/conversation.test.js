@@ -143,3 +143,9 @@ test('the app can greet and give an aiming hint, unasked', async () => {
   await t.assistant.say('aim.hint');
   assert.deepEqual(t.said.map((s) => s.text), ["I'm ready. Show me a medicine, or ask me a question.", 'Hold the medicine in front of the camera, about a hand away.']);
 });
+
+test('the app can say which way to move the medicine while aiming', async () => {
+  const t = setup();
+  for (const id of ['aim.left', 'aim.closer', 'aim.steady']) await t.assistant.say(id);
+  assert.deepEqual(t.said.map((s) => s.text), ['Move it left.', 'Bring it closer.', 'Hold it there.']);
+});
