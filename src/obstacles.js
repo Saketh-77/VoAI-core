@@ -11,6 +11,7 @@ const CLEARED_AFTER_MS = 1000;
 const FORGET_TRACK_MS = 5000;
 const CROWD = { more: 5, windowMs: 15000, holdMs: 5000, repeatMs: 30000 };
 const STOP_AGAIN = { closerBy: 0.5, afterMs: 2000 };
+const SAME_WORDS_MS = 4000; // a hazard lost and found again is not a new warning
 const REASONS = new Set(['hot', 'battery', 'no_model', 'camera_busy', 'offline', 'cloud_off', 'key_not_set', 'down', 'slow_network', 'rate_limited']);
 
 // Detector (COCO) and Cloud Vision (Open Images) names, in lower case, to the names the core can say.
@@ -21,7 +22,8 @@ const NAMES = {
   taxi: 'car', bus: 'bus', truck: 'truck', dog: 'dog', cat: 'cat', cow: 'cow', cattle: 'cow', tree: 'tree',
   'street light': 'pole', 'traffic light': 'pole', 'parking meter': 'pole', 'fire hydrant': 'pole', pole: 'pole',
   'traffic sign': 'sign', 'stop sign': 'sign', 'waste container': 'bin', flowerpot: 'plant', houseplant: 'plant',
-  'potted plant': 'plant', suitcase: 'suitcase', wheelchair: 'wheelchair',
+  'potted plant': 'plant', suitcase: 'suitcase', wheelchair: 'wheelchair', wall: 'wall', pothole: 'pothole',
+  pot: 'pot', 'water pot': 'pot', vase: 'pot', bag: 'bag', backpack: 'bag', handbag: 'bag', cardboard: 'box',
 };
 const VEHICLES = new Set(['bicycle', 'motorcycle', 'car', 'bus', 'truck']);
 
@@ -58,25 +60,27 @@ function tierLine(tier, h) {
 
 const blankWindow = () => ({
   frames: [], tracks: new Map(), lastSay: {}, crowd: [], holdUntil: -Infinity, lastCrowded: -Infinity,
-  told: new Set(), had: false, alerted: false, lastHazardAt: -Infinity, clearTicked: true, why: 'look',
+  told: new Set(), words: new Map(), had: false, alerted: false, lastHazardAt: -Infinity, clearTicked: true, why: 'look',
 });
 
 export function createPathWatch() {
   let w = blankWindow();
 
-  const tell = (id, out) => {
-    if (w.told.has(id)) return;
+  const tell = (id, out, busy) => {
+    if (busy || w.told.has(id)) return;
     w.told.add(id);
     out.push({ say: `path.${id}` });
   };
 
-  function frame({ t, why = 'look', hazards = [], limits = {}, source = 'device' }) {
+  // `busy` is what is being spoken: 'stop' lets nothing else be said, 'line' only a stop. What may not be said now
+  // is not marked as said, so the first frame after the sentence decides (path-hazards D1).
+  function frame({ t, why = 'look', hazards = [], limits = {}, source = 'device', busy = null }) {
     const out = [];
     w.why = why;
-    if (limits.pose) tell('hold', out);
-    if (limits.pocket && why === 'look') tell('hold', out);
-    if (limits.dark) tell('dark', out);
-    if (limits.maxMetres) tell('slow', out);
+    if (limits.pose) tell('hold', out, busy);
+    if (limits.pocket && why === 'look') tell('hold', out, busy);
+    if (limits.dark) tell('dark', out, busy);
+    if (limits.maxMetres) tell('slow', out, busy);
     const valid = (Array.isArray(hazards) ? hazards : []).filter((h) => h && Number.isFinite(h.metres) && h.metres > 0 && h.metres <= MAX_METRES);
     w.frames.push(new Set(valid.map((h) => h.track)));
     if (w.frames.length > 3) w.frames.shift();
@@ -127,12 +131,18 @@ export function createPathWatch() {
 
     if (tier === 'danger') {
       const again = track.stop && h.metres <= track.stop.metres - STOP_AGAIN.closerBy && t - track.stop.t >= STOP_AGAIN.afterMs;
-      if (!track.stop || again) {
+      if (busy !== 'stop' && (!track.stop || again)) {
         track.stop = { t, metres: h.metres };
-        out.push({ ...stopLine(h), urgent: true });
+        const line = stopLine(h);
+        const key = `${line.say} ${line.vars?.name}`;
+        const said = w.words.get(key);
+        if (!said || t - said.t >= SAME_WORDS_MS || h.metres <= said.metres - STOP_AGAIN.closerBy) {
+          w.words.set(key, { t, metres: h.metres });
+          out.push({ ...line, urgent: true });
+        }
       }
       out.push({ cue: null });
-    } else if (w.crowd.length > CROWD.more && t - w.lastCrowded >= CROWD.repeatMs && tier !== 'horizon') {
+    } else if (!busy && w.crowd.length > CROWD.more && t - w.lastCrowded >= CROWD.repeatMs && tier !== 'horizon') {
       w.lastCrowded = t;
       w.holdUntil = t + CROWD.holdMs;
       out.push({ say: 'path.crowded' }, { cue: null });
@@ -140,14 +150,14 @@ export function createPathWatch() {
       out.push({ cue: null });
     } else {
       // The sentence first, so the repeating cue starts after it rather than under it.
-      if (track.closer || t - (w.lastSay[tier] ?? -Infinity) >= SAY_GAP_MS[tier]) {
+      if (!busy && (track.closer || t - (w.lastSay[tier] ?? -Infinity) >= SAY_GAP_MS[tier])) {
         w.lastSay[tier] = t;
         out.push(tierLine(tier, h));
       }
       out.push(CUE[tier] ? { cue: CUE[tier][0], everyMs: CUE[tier][1] } : { cue: null });
     }
     w.alerted = true;
-    for (const tr of w.tracks.values()) tr.closer = false;
+    if (!busy) for (const tr of w.tracks.values()) tr.closer = false;
     return out;
   }
 

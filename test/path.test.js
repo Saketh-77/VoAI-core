@@ -10,6 +10,7 @@ import { route, parseCommand } from '../src/intent.js';
 import { HAPTICS, lengthOf } from '../src/haptics.js';
 import { checkView } from '../src/contract.js';
 import { TEMPLATES, loadReplyText } from '../src/templates.js';
+import '../src/path-names.js';
 
 const { en } = TEMPLATES;
 
@@ -461,4 +462,79 @@ test('All languages: every path sentence exists, with its distance in digits', a
 test('Cloud names and Unknown name: known in any case, the rest are something', () => {
   assert.deepEqual(['Chair', 'Table', 'Person', 'Door', 'Stairs', 'WOMAN', 'Waste container', 'Lamp', '', null].map(nameKey),
     ['chair', 'table', 'person', 'door', 'stairs', 'person', 'bin', 'something', 'something', 'something']);
+});
+
+// ---------- A sentence is finished, and the new names (path-hazards) ----------
+
+const said = (actions) => actions.filter((a) => a.say).map((a) => [a.say, a.vars?.name]);
+const see = (w, t, hazards, busy) => said(w.frame({ t, hazards, source: 'cloud', busy }));
+
+test('Routine line finished: what may not be said is not counted as said, and the next frame says it', () => {
+  const w = createPathWatch();
+  see(w, 0, [chair(8)]);
+  assert.deepEqual(see(w, 100, [chair(5, { track: 2, label: 'box' })], 'line'), []);
+  assert.deepEqual(see(w, 200, [chair(5, { track: 2, label: 'box' })]), [['path.near_right', 'box']]);
+});
+
+test('Stop finished and Stop over a routine line', () => {
+  const w = createPathWatch();
+  assert.deepEqual(see(w, 0, [chair(2, { label: 'wall' })], 'line'), [['path.stop', 'wall']]);
+  assert.deepEqual(see(w, 100, [chair(2, { track: 2, label: 'stairs', plane: 'ground' })], 'stop'), []);
+  assert.deepEqual(see(w, 900, [chair(2, { track: 2, label: 'stairs', plane: 'ground' })]), [['path.stop', 'stairs']]);
+});
+
+test('Stop finished, on the phone: a second hazard does not cut the stop being spoken', async () => {
+  const host = pathHost();
+  await host.hear("what's ahead");
+  let cuts = 0;
+  host.ports.stopSpeaking = () => { cuts += 1; };
+  host.keepLoading(/Stop! Wall/);
+  const first = cloudFrame(host, [chair(2, { label: 'wall' })]);
+  for (let i = 0; i < 5; i += 1) await tick();
+  const before = cuts;
+  await cloudFrame(host, [chair(1.5, { track: 2, label: 'box' })]);
+  assert.equal(cuts, before);
+  assert.doesNotMatch(host.text(), /Stop! Box/);
+  host.finishLoading();
+  await first;
+  await cloudFrame(host, [chair(1.5, { track: 2, label: 'box' })]);
+  assert.match(host.text(), /Stop! Wall\. \| Stop! Box\./);
+});
+
+test('Hint finished: a routine hazard does not cut the walking-mode hint', async () => {
+  const host = pathHost();
+  await host.hear('walking mode');
+  host.keepLoading(/You're in walking mode/);
+  const hint = host.hear('when does this expire');
+  for (let i = 0; i < 5; i += 1) await tick();
+  await cloudFrame(host, [chair(8)]);
+  assert.doesNotMatch(host.text(), /Chair 8/);
+  host.finishLoading();
+  await hint;
+  await cloudFrame(host, [chair(8)]);
+  assert.match(host.text(), /Chair 8 metres/);
+});
+
+test('Lost and found again: the same stop words are not repeated within 4 seconds', () => {
+  const w = createPathWatch();
+  const wall = (track, metres) => [chair(metres, { track, label: 'wall' })];
+  assert.equal(see(w, 0, wall(1, 2)).length, 1);
+  assert.equal(see(w, 1000, wall(2, 2)).length, 0);
+  assert.equal(see(w, 2000, wall(3, 1.4)).length, 1); // nearer
+  assert.equal(see(w, 6500, wall(4, 1.4)).length, 1); // long after
+});
+
+test('Named, Stairs and wall out loud, Every language', async () => {
+  assert.deepEqual(['wall', 'pothole', 'water pot', 'backpack', 'cardboard', 'stairs'].map(nameKey), ['wall', 'pothole', 'pot', 'bag', 'box', 'stairs']);
+  for (const [h, line] of [[chair(3.5, { label: 'stairs', plane: 'ground' }), 'Stop! Stairs.'], [chair(2, { label: 'wall' }), 'Stop! Wall.']]) {
+    const host = pathHost();
+    await host.hear("what's ahead");
+    await cloudFrame(host, [h]);
+    assert.ok(host.text().includes(line), host.text());
+    assert.ok(host.names().includes('path_danger'));
+  }
+  for (const lang of LANGS) {
+    const t = await table(lang);
+    for (const name of ['wall', 'stairs', 'pothole', 'pot', 'bag', 'box']) assert.ok(t[`pathname.${name}`], `${lang} ${name}`);
+  }
 });

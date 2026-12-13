@@ -1,0 +1,33 @@
+// English hazard names, loaded with the path engine so the first load stays small (path-hazards D4).
+import { TEMPLATES } from './templates.js';
+
+Object.assign(TEMPLATES.en, {
+  'pathname.person': "Person",
+  'pathname.chair': "Chair",
+  'pathname.table': "Table",
+  'pathname.bench': "Bench",
+  'pathname.couch': "Sofa",
+  'pathname.door': "Door",
+  'pathname.stairs': "Stairs",
+  'pathname.box': "Box",
+  'pathname.bicycle': "Bicycle",
+  'pathname.motorcycle': "Motorcycle",
+  'pathname.car': "Car",
+  'pathname.bus': "Bus",
+  'pathname.truck': "Truck",
+  'pathname.dog': "Dog",
+  'pathname.cat': "Cat",
+  'pathname.cow': "Cow",
+  'pathname.tree': "Tree",
+  'pathname.pole': "Pole",
+  'pathname.sign': "Sign board",
+  'pathname.bin': "Dustbin",
+  'pathname.plant': "Plant",
+  'pathname.suitcase': "Suitcase",
+  'pathname.wheelchair': "Wheelchair",
+  'pathname.wall': "Wall",
+  'pathname.pothole': "Pothole",
+  'pathname.pot': "Pot",
+  'pathname.bag': "Bag",
+  'pathname.something': "Something",
+});
