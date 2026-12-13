@@ -1,6 +1,6 @@
 {
   "name": "voai-core",
-  "version": "1.7.1",
+  "version": "1.7.2",
   "description": "Voice for Eyes product logic: safety rules, label reading, expiry, conversation and reply text",
   "license": "Apache-2.0",
   "repository": "github:Saketh-77/VoAI-core",

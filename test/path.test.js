@@ -77,7 +77,8 @@ test('Existing phrases unchanged: no phrase in the existing tests is a path phra
   assert.ok(phrases.length > 100, `${phrases.length}`);
   for (const p of phrases) assert.equal(pathRequest(p, '1'), null, p);
   // And no path phrase is something the existing rules understood.
-  const all = Object.values(TEMPLATES).flatMap(pathPhrases);
+  // Phrases matched only on the path screen may be ones the rules know ("what's in front of me"): they change nothing elsewhere.
+  const all = Object.values(TEMPLATES).flatMap((t) => pathPhrases(t).filter((p) => pathRequest(p, '1')));
   assert.ok(all.length > 80, `${all.length}`);
   for (const p of all) {
     assert.equal(parseCommand(p), null, p);
@@ -132,14 +133,30 @@ test('What it shows: the watch state, the nearest hazard and the last sentence',
   assert.deepEqual(checkView(host.view()), []);
 });
 
-test('Medicine question: walking mode is turned off and the medicine flow runs as from the landing screen', async () => {
+test('Medicine question: on the path screen nothing else reaches the medicine flow or the model', async () => {
+  const decide = [];
+  const host = pathHost({ agent: { decide: async (r) => { decide.push(r); return null; } } });
+  await host.hear('walking mode');
+  host.clear();
+  await host.hear('when does this expire');
+  assert.equal(host.view().screen, 'path');
+  assert.match(host.text(), /You're in walking mode/);
+  host.clear();
+  await host.hear('what is this tablet');
+  assert.equal(host.text(), ''); // the hint is not repeated at once
+  assert.equal(decide.length, 0);
+  assert.equal(host.captures(), 0);
+  await host.hear('back');
+  assert.equal(host.view().screen, '1');
+});
+
+test("In front of me: a look on the path screen, a room description elsewhere, in a language not used yet", async () => {
   const host = pathHost();
   await host.hear('walking mode');
-  await host.hear('when does this expire');
-  assert.ok(host.asked.includes('walk_off'));
-  assert.match(host.text(), /February 2027/);
-  await host.hear('back');
-  assert.equal(host.view().screen, '1'); // the path screen is not part of the medicine journey
+  await host.hear("What's in front of me?");
+  await host.hear('నా ముందు ఏముంది?', { sttLang: 'te-IN', probability: 1 });
+  assert.deepEqual(host.asked, ['walk_on', 'look', 'look']);
+  assert.equal(pathRequest("What's in front of me?", '1'), null);
 });
 
 test('Other screens unchanged: no path key off the path screen', async () => {
