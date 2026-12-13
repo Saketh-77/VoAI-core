@@ -9,7 +9,7 @@ import { LANGUAGES } from './language.js';
 export const MUST_SAY = new Set([
   'warn.expired', 'notice.week', 'notice.month', 'safety.emergency', 'dial.trying', 'dial.manual', 'help.unwell', 'doctor.now',
   'id.confirm_doctor', 'dose.printed', 'dose.none', 'dose.withheld', 'rec.none', 'safety.printed', 'safety.ask', 'safety.cannot_tell',
-  'more.advise', 'took.ack', 'risk.question', 'risk.reask', 'retry.final', 'retry.no_expiry', 'cloud.blocked',
+  'more.advise', 'took.ack', ...['fever', 'allergy', 'acidity', 'pain', 'antibiotic', 'sugar', 'pressure'].map((k) => `usual.${k}`), 'risk.question', 'risk.reask', 'retry.final', 'retry.no_expiry', 'cloud.blocked',
 ]);
 
 export const TOPICS = {

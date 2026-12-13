@@ -146,7 +146,8 @@ export function composeMedicine(intent, label, today) {
       ...(label.maker ? [seg('desc.maker', { text: label.maker })] : []),
       expirySegment(label, today),
       ...(label.packCount ? [seg('qty.pack', { n: label.packCount })] : []),
-      ...(purposeKey ? [seg('id.confirm_doctor')] : []),
+      // In one line, what medicines like this are usually taken for: general information, not advice.
+      ...(purposeKey ? [seg(`usual.${purposeKey}`), seg('id.confirm_doctor')] : []),
     ];
   } else {
     const purposeKey = label.name ? purposeFor(label.ingredient) : null;
@@ -154,7 +155,8 @@ export function composeMedicine(intent, label, today) {
       purposeKey ? seg('id.purpose', { name: label.name, purposeKey }) : name,
       expirySegment(label, today),
       ...(label.packCount ? [seg('qty.pack', { n: label.packCount })] : []),
-      ...(purposeKey ? [seg('id.confirm_doctor')] : []),
+      // In one line, what medicines like this are usually taken for: general information, not advice.
+      ...(purposeKey ? [seg(`usual.${purposeKey}`), seg('id.confirm_doctor')] : []),
     ];
   }
   return plan;

@@ -89,7 +89,7 @@ test('Tell me about it: a few plain sentences, each only when read', async () =>
   const t = setup({ readings: [reading({ generic: 'Paracetamol Tablets IP 650 mg', composition: 'Paracetamol IP 650 mg', maker: 'Micro Labs Ltd', packCount: 15 })] });
   await t.hear('Tell me about this medicine');
   assert.equal(t.said[0].text, 'This is Dolo 650, a fever tablet. It is Paracetamol Tablets IP 650 mg. It contains Paracetamol IP 650 mg. '
-    + 'It is made by Micro Labs Ltd. Expires in 3 months. The pack prints 15 tablets. Please confirm with a doctor or pharmacist before taking it.');
+    + 'It is made by Micro Labs Ltd. Expires in 3 months. The pack prints 15 tablets. Medicines like this are usually taken to bring down a fever and ease mild aches. Please confirm with a doctor or pharmacist before taking it.');
   const plain = setup({ readings: [reading({ ingredient: null })] });
   await plain.hear('Tell me about this medicine');
   assert.equal(plain.said[0].text, 'This is Dolo 650. Expires in 3 months.');
@@ -99,4 +99,5 @@ test('Expired description: the warning comes first', async () => {
   const t = setup({ readings: [expired({ composition: 'Paracetamol IP 650 mg' })] });
   await t.hear('Tell me about this medicine');
   assert.match(t.said[0].text, /^Warning: this has expired\. Please do not take it\./);
+  assert.doesNotMatch(t.said[0].text, /usually taken/); // no reason to take an expired one
 });
