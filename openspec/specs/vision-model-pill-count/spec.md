@@ -7,7 +7,7 @@ Count the tablets and empty pockets of a blister strip by having a vision model 
 ## Requirements
 
 ### Requirement: Count without reading the label
-When the user asks how many tablets there are or are left, the system SHALL count the strip first and SHALL NOT read the name or expiry for that answer. It SHALL read the label only when a detector sees used pockets without how many the strip holds: once, without asking, for the printed pack size, asking to see the printed side only if the total is still unknown. A label already remembered SHALL still be used, so its warnings come first.
+When the user asks how many tablets there are or are left, the system SHALL count the strip first and SHALL NOT read the name or expiry for that answer. It SHALL read the label only when a detector sees used pockets without how many the strip holds: once, without asking, for the printed pack size, asking to see the printed side only if the total is still unknown. A label already remembered SHALL still be used, so its warnings come first; because the strip may have been swapped, the system SHALL first take one look at it.
 
 #### Scenario: Asked for the count
 - **WHEN** the user asks how many tablets are left and a detector counts 4 in two agreeing frames

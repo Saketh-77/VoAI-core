@@ -14,7 +14,7 @@ assistant.view();                   // the current View
 
 | Name | Called with | Returns |
 |---|---|---|
-| `capture` | `options` (`{ cloud: false }` asks for the on-device reader) | promise of `{ reading, quality, frontCamera?, copies? }` |
+| `capture` | `options` (`{ cloud: false }` asks for the on-device reader; any options mean a further look, with no aim guidance) | promise of `{ reading, quality, frontCamera?, copies? }` |
 | `countTablets` | nothing. Set it to `null` if the app cannot count | promise of `{ count, empty, emptyKnown?, strips, why, approx?, problem? }`, from `countFrames` |
 | `say` | `text, lang, onStart` (call `onStart` when sound begins) | promise of `'end'`, `'cancelled'` or `'unspoken'` |
 | `stopSpeaking` | nothing | |

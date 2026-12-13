@@ -117,7 +117,7 @@ export function createTaskFlows(hub) {
     // One look, so a swapped strip is never read out as the old one, or without its own warning.
     if (label?.texts?.length) {
       hub.look(ctx.asked);
-      label = (await hub.capture()).reading;
+      ({ reading: label, ctx } = await hub.glance(turn, ctx));
       if (stale(turn)) return;
       if (hub.remembered() !== known) start = 0;
     }

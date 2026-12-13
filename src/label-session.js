@@ -17,6 +17,7 @@ export function createLabelSession(hub) {
       ports.using('label_reading');
       const result = await ports.capture(options);
       result.reading = await hub.secondReader(result);
+      const seen = result.reading; // this look alone, before what is remembered is added to it
       // Every read adds to what is known about the strip, so a name from the front and an expiry from the back add up.
       const known = remembered();
       const reading = mergeReading(known?.reading, result.reading);
@@ -29,7 +30,7 @@ export function createLabelSession(hub) {
       if (reading.name) state.shelf.set(normalise(reading.name), state.label);
       ports.log({ stage: 'label', durationMs: ports.now() - started, outcome: 'ok', turnId: state.turn,
         detail: { name: reading.name, expiry: reading.expiry, ...fieldsFound(reading), turns: result.turns, readMs: result.readMs, text: (result.lines ?? []).flat().map((l) => l?.text).filter(Boolean).join(' | ') } });
-      return { ...result, reading };
+      return { ...result, reading, seen };
     } catch (error) {
       ports.log({ stage: 'label', durationMs: ports.now() - started, outcome: 'error', code: error.name, turnId: state.turn });
       return { reading: { ...emptyReading(), lines: [], frame: { width: 1, height: 1 } }, quality: { sharpness: 0, contrast: 0, brightness: 0, motion: 0 } };
@@ -39,6 +40,21 @@ export function createLabelSession(hub) {
 
   // The remembered label: kept until "start over".
   const remembered = () => state.label;
+
+
+  // One look at a strip already known, with no aim guidance. A look that sees print but reads neither name nor
+  // expiry may be of another strip, so it looks twice more, once with guidance, before memory is trusted.
+  // An answer about a strip the camera did not confirm says so: the person may be holding another one.
+  async function glance(turn, ctx) {
+    if (!state.label || state.label.unread) return { ...(await capture()), ctx }; // nothing to mistake it for
+    const identified = (r) => Boolean(r.seen?.name || r.seen?.expiry);
+    let result = await capture({ cloud: true });
+    for (let more = 0; more < 2 && !identified(result) && result.seen?.lines?.length && !stale(turn); more += 1) {
+      result = await capture(more ? { cloud: true } : undefined);
+    }
+    const name = result.reading.name;
+    return { ...result, ctx: identified(result) || !name ? ctx : { ...ctx, prefix: [seg('shelf.about', { name })] } };
+  }
 
 
   // Another strip is in front of the camera. Nothing about the earlier one may mix into what follows: what was
@@ -97,5 +113,5 @@ export function createLabelSession(hub) {
   const labelNow = (fallback) => state.label?.reading ?? fallback;
 
 
-  return { capture, remembered, newStrip, readWithBudget, countInBackground, countOnce, labelNow, rememberedCount };
+  return { capture, glance, remembered, newStrip, readWithBudget, countInBackground, countOnce, labelNow, rememberedCount };
 }

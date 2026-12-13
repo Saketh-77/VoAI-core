@@ -40,7 +40,7 @@ test('Follow-up question: one look, the same strip, answered from memory without
   t.clear();
   await t.hear('When does it expire?');
   assert.equal(t.captures(), reads + 1, 'one look');
-  assert.match(t.said[0].text, /^The expiry is on February 2027/, 'the look saw nothing new, so memory answers');
+  assert.match(t.said[0].text, /^This is about Dolo 650, which you showed earlier\. The expiry is on February 2027/, 'the look saw nothing new, so memory answers and says so');
   assert.doesNotMatch(t.text(), /Move the medicine|Hold the phone|hold it still|show me/i, 'no request to move the strip');
 });
 
@@ -183,4 +183,59 @@ test('Expiry question within one month: no separate notice, other answers keep i
   const t = setup({ readings: [at(2026, 12, 10)] });
   await t.hear('What is this tablet?');
   assert.match(t.said[0].text, /expires within one month/);
+});
+
+// ---------- a look that does not show which strip it is (new-strip-look-again) ----------
+const smudged = (over = {}) => noExpiry({ name: null, ...over }); // print seen, neither name nor expiry read
+const crocin = () => reading({ name: 'Crocin', expiry: { year: 2028, month: 1, day: null } });
+
+test('New strip seen badly: it looks again and tells about the new one, never the old', async () => {
+  const t = setup({ readings: [reading(), smudged(), crocin()] });
+  await t.hear('What is this tablet?');
+  t.clear();
+  await t.hear('When does it expire?');
+  assert.match(t.said[0].text, /This is a different strip/);
+  assert.match(t.text(), /January 2028/);
+  assert.doesNotMatch(t.text(), /February 2027|Dolo/);
+});
+
+test('Still unreadable: the answer says it is about the strip shown earlier', async () => {
+  const t = setup({ readings: [reading(), smudged()] });
+  await t.hear('What is this tablet?');
+  const reads = t.captures();
+  t.clear();
+  await t.hear('When does it expire?');
+  assert.equal(t.captures(), reads + 3, 'one look and two more');
+  assert.match(t.said[0].text, /^This is about Dolo 650, which you showed earlier\. The expiry is on February 2027/);
+  assert.doesNotMatch(t.text(), /Move the medicine|Hold the phone|hold it still|show me/i);
+});
+
+test('Same strip seen again: one look, no words about earlier', async () => {
+  const t = setup({ readings: [reading()] });
+  await t.hear('What is this tablet?');
+  const reads = t.captures();
+  t.clear();
+  await t.hear('When does it expire?');
+  assert.equal(t.captures(), reads + 1);
+  assert.doesNotMatch(t.text(), /showed earlier/);
+});
+
+test('A look at a known strip asks for no aim guidance', async () => {
+  const t = setup({ readings: [reading()] });
+  await t.hear('What is this tablet?');
+  await t.hear('When does it expire?');
+  assert.deepEqual(t.captureOptions.at(-1), { cloud: true });
+});
+
+test('New strip seen badly: "is this safe" and "what else is written" are about the new one', async () => {
+  const other = () => ({ ...crocin(), warnings: ['Not for children'], texts: [{ text: 'Crocin Advance', size: 1 }] });
+  for (const question of ['Is this safe for me?', 'What else is written on it?']) {
+    const first = { ...reading(), warnings: ['Keep away from light'], texts: [{ text: 'Dolo Tablets', size: 1 }] };
+    const t = setup({ readings: [first, smudged(), other()] });
+    await t.hear('What is this tablet?');
+    t.clear();
+    await t.hear(question);
+    assert.match(t.text(), /different strip|Crocin/, question);
+    assert.doesNotMatch(t.text(), /Keep away from light|Dolo/, question);
+  }
 });
