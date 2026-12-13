@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { TEMPLATES, loadReplyText } from '../src/templates.js';
+import '../src/path-names.js';
 import { REGISTRY } from '../src/language.js';
 
 const slots = (text) => [...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();

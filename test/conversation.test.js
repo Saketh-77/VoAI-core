@@ -91,6 +91,7 @@ test('partly readable: states what is readable and what is not', async () => {
 
 test('every template exists in all four languages', async () => {
   const { TEMPLATES, loadReplyText } = await import('../src/templates.js');
+  await import('../src/path-names.js'); // hazard names load with the path engine (path-hazards D4)
   await Promise.all(['hi', 'te', 'kn'].map(loadReplyText));
   const en = Object.keys(TEMPLATES.en);
   for (const lang of ['hi', 'te', 'kn']) assert.deepEqual(Object.keys(TEMPLATES[lang]).sort(), [...en].sort(), lang);
