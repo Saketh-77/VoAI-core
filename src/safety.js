@@ -35,6 +35,7 @@ export function evaluate(plan, label, today) {
     drop((s) => DROP_WHEN_EXPIRED.has(s.id));
     // An expired medicine gets no purpose either: "a fever tablet" would invite its use.
     segments = segments.map((s) => (s.id === 'id.purpose' ? seg('id.name', { name: s.slots.name }) : s));
+    drop((s) => s.id.startsWith('usual.')); // nor what it is usually taken for
     if (plan.aspect === 'took' || plan.aspect === 'took_more') segments.unshift(seg('doctor.now'));
     const lead = segments.filter((s) => FIRST.has(s.id));
     segments = [...lead, seg('warn.expired'), ...segments.filter((s) => !FIRST.has(s.id))];
