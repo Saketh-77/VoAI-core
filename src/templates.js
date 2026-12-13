@@ -135,6 +135,8 @@ const en = {
   'lang.fallback': 'I understand your language, but for now I will answer in Hindi.',
   'torch.unavailable': 'The torch is unavailable on this device.',
   'settings.sample': 'This is how fast I will speak.',
+  'app.ready': 'I\'m ready. Show me a medicine, or ask me a question.',
+  'aim.hint': 'Hold the medicine in front of the camera, about a hand away.',
 };
 
 

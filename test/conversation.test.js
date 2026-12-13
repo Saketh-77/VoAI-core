@@ -136,3 +136,10 @@ test('an older risk question is not added to an emergency, and it is not lost', 
   await t.hear('no');
   assert.match(t.text(), /The label says: Dosage: 1/);
 });
+
+test('the app can greet and give an aiming hint, unasked', async () => {
+  const t = setup();
+  await t.assistant.say('app.ready');
+  await t.assistant.say('aim.hint');
+  assert.deepEqual(t.said.map((s) => s.text), ["I'm ready. Show me a medicine, or ask me a question.", 'Hold the medicine in front of the camera, about a hand away.']);
+});
